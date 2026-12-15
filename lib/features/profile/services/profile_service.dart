@@ -1,12 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../../shared/models/app_user.dart';
+import 'package:faspro/shared/models/app_user.dart';
 
 class ProfileService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore =
+      FirebaseFirestore.instance;
 
   // Mengambil data profil pengguna
   Future<AppUser?> getProfile(String uid) async {
-    final doc = await _firestore.collection('users').doc(uid).get();
+    final doc = await _firestore
+        .collection('users')
+        .doc(uid)
+        .get();
 
     if (!doc.exists || doc.data() == null) {
       return null;
@@ -20,10 +24,15 @@ class ProfileService {
     required String uid,
     required String nama,
     String? fotoUrl,
+    bool hapusFoto = false,
   }) async {
     await _firestore.collection('users').doc(uid).update({
       'nama': nama.trim(),
-      if (fotoUrl != null) 'fotoUrl': fotoUrl,
+
+      if (hapusFoto)
+        'fotoUrl': null
+      else if (fotoUrl != null)
+        'fotoUrl': fotoUrl,
     });
   }
 
