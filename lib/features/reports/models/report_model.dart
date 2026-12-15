@@ -8,7 +8,9 @@ class ReportModel {
   final String judul;
   final String deskripsi;
   final String kategori;
+  final String fakultas;
   final String gedung;
+  final String lantai;
   final String ruangan;
   final String? fotoUrl;
   final String status;
@@ -21,7 +23,9 @@ class ReportModel {
     required this.judul,
     required this.deskripsi,
     required this.kategori,
+    this.fakultas = '',
     required this.gedung,
+    this.lantai = '',
     required this.ruangan,
     this.fotoUrl,
     this.status = 'menunggu_verifikasi',
@@ -36,7 +40,9 @@ class ReportModel {
       'judul': judul,
       'deskripsi': deskripsi,
       'kategori': kategori,
+      'fakultas': fakultas,
       'gedung': gedung,
+      'lantai': lantai,
       'ruangan': ruangan,
       'fotoUrl': fotoUrl,
       'status': status,
@@ -58,7 +64,9 @@ class ReportModel {
       judul: map['judul'] ?? '',
       deskripsi: map['deskripsi'] ?? '',
       kategori: map['kategori'] ?? '',
+      fakultas: map['fakultas'] ?? '',
       gedung: map['gedung'] ?? '',
+      lantai: map['lantai'] ?? '',
       ruangan: map['ruangan'] ?? '',
       fotoUrl: map['fotoUrl'],
       status: map['status'] ?? 'menunggu_verifikasi',

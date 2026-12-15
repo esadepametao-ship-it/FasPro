@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -7,6 +6,7 @@ import '../../profile/services/profile_service.dart';
 import '../services/report_service.dart';
 import '../models/report_model.dart';
 import 'report_form_page.dart';
+import 'report_detail_page.dart';
 
 class ReporterHomePage extends StatelessWidget {
   const ReporterHomePage({super.key});
@@ -21,8 +21,6 @@ class ReporterHomePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: backgroundColor,
-
-      // APP BAR
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -34,7 +32,6 @@ class ReporterHomePage extends StatelessWidget {
           ),
         ),
         actions: [
-          // ICON NOTIFIKASI
           IconButton(
             onPressed: () {},
             icon: const Icon(
@@ -43,8 +40,6 @@ class ReporterHomePage extends StatelessWidget {
             ),
             tooltip: 'Notifikasi',
           ),
-
-          // ICON LOGOUT
           IconButton(
             onPressed: () async {
               try {
@@ -63,16 +58,14 @@ class ReporterHomePage extends StatelessWidget {
             },
             icon: const Icon(
               Icons.logout_rounded,
-              color: Color.fromARGB(255, 0, 0, 0),
+              color: Colors.black,
             ),
             tooltip: 'Logout',
           ),
-
           const SizedBox(width: 8),
         ],
       ),
 
-      // BODY
       body: StreamBuilder<AppUser?>(
         stream: ProfileService().watchProfile(uid),
         builder: (context, profileSnapshot) {
@@ -82,6 +75,12 @@ class ReporterHomePage extends StatelessWidget {
               child: CircularProgressIndicator(
                 color: primaryGreen,
               ),
+            );
+          }
+
+          if (profileSnapshot.hasError) {
+            return const Center(
+              child: Text('Gagal memuat profil.'),
             );
           }
 
@@ -106,7 +105,7 @@ class ReporterHomePage extends StatelessWidget {
                 const SizedBox(height: 28),
                 _buildReportSummary(uid),
                 const SizedBox(height: 28),
-                _buildRecentReports(uid),
+                _buildRecentReports(context, uid),
               ],
             ),
           );
@@ -115,7 +114,7 @@ class ReporterHomePage extends StatelessWidget {
     );
   }
 
-  // GREETING / PROFIL PENGGUNA
+  // GREETING
   Widget _buildGreeting(AppUser user) {
     return Row(
       children: [
@@ -247,12 +246,15 @@ class ReporterHomePage extends StatelessWidget {
     return StreamBuilder<List<ReportModel>>(
       stream: ReportService().getReportsByUser(uid),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Text('Gagal memuat ringkasan laporan.');
+        }
+
         final reports = snapshot.data ?? [];
 
-        final waiting = reports
-            .where((report) =>
-                report.status == 'menunggu_verifikasi')
-            .length;
+        final waiting = reports.where(
+          (report) => report.status == 'menunggu_verifikasi',
+        ).length;
 
         return Row(
           children: [
@@ -317,7 +319,7 @@ class ReporterHomePage extends StatelessWidget {
   }
 
   // LAPORAN TERBARU
-  Widget _buildRecentReports(String uid) {
+  Widget _buildRecentReports(BuildContext context, String uid) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -329,11 +331,11 @@ class ReporterHomePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+
         StreamBuilder<List<ReportModel>>(
           stream: ReportService().getReportsByUser(uid),
           builder: (context, snapshot) {
-            if (snapshot.connectionState ==
-                ConnectionState.waiting) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
                 child: CircularProgressIndicator(
                   color: primaryGreen,
@@ -392,7 +394,7 @@ class ReporterHomePage extends StatelessWidget {
 
             return Column(
               children: sortedReports.take(5).map((report) {
-                return _reportCard(report);
+                return _reportCard(context, report);
               }).toList(),
             );
           },
@@ -401,59 +403,84 @@ class ReporterHomePage extends StatelessWidget {
     );
   }
 
-  // REPORT CARD
-  Widget _reportCard(ReportModel report) {
+  // REPORT CARD YANG BISA DIKLIK
+  Widget _reportCard(
+    BuildContext context,
+    ReportModel report,
+  ) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            backgroundColor: lightGreen,
-            child: Icon(
-              Icons.build_outlined,
-              color: primaryGreen,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ReportDetailPage(
+                  report: report,
+                ),
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Row(
               children: [
-                Text(
-                  report.judul,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
+                const CircleAvatar(
+                  backgroundColor: lightGreen,
+                  child: Icon(
+                    Icons.build_outlined,
+                    color: primaryGreen,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  '${report.gedung} • ${report.ruangan}',
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        report.judul,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '${report.gedung} • ${report.ruangan}',
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        report.status.replaceAll('_', ' '),
+                        style: const TextStyle(
+                          color: Color(0xFFDA8B18),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  report.status.replaceAll('_', ' '),
-                  style: const TextStyle(
-                    color: Color(0xFFDA8B18),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Colors.grey,
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
