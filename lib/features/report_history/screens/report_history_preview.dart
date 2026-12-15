@@ -1,6 +1,5 @@
-
 import 'package:flutter/material.dart';
-import 'features/report_history/screens/report_history_page.dart';
+import 'report_history_page.dart';
 
 void main() {
   runApp(const ReportHistoryPreview());

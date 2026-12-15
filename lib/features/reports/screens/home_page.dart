@@ -1,12 +1,15 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../shared/models/app_user.dart';
 import '../../profile/services/profile_service.dart';
+import '../../profile/screens/profile_page.dart';
 import '../services/report_service.dart';
 import '../models/report_model.dart';
 import 'report_form_page.dart';
 import 'report_detail_page.dart';
+import '../../report_history/screens/report_history_page.dart';
 
 class ReporterHomePage extends StatelessWidget {
   const ReporterHomePage({super.key});
@@ -32,6 +35,24 @@ class ReporterHomePage extends StatelessWidget {
           ),
         ),
         actions: [
+          // ICON PROFIL
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ProfilePage(),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.person_outline_rounded,
+              color: Colors.black87,
+            ),
+            tooltip: 'Profil',
+          ),
+
+          // ICON NOTIFIKASI
           IconButton(
             onPressed: () {},
             icon: const Icon(
@@ -40,6 +61,8 @@ class ReporterHomePage extends StatelessWidget {
             ),
             tooltip: 'Notifikasi',
           ),
+
+          // ICON LOGOUT
           IconButton(
             onPressed: () async {
               try {
@@ -62,6 +85,7 @@ class ReporterHomePage extends StatelessWidget {
             ),
             tooltip: 'Logout',
           ),
+
           const SizedBox(width: 8),
         ],
       ),
@@ -102,6 +126,8 @@ class ReporterHomePage extends StatelessWidget {
                 _buildInfoCard(),
                 const SizedBox(height: 24),
                 _buildCreateReportButton(context),
+                const SizedBox(height: 14),
+                _buildHistoryButton(context),
                 const SizedBox(height: 28),
                 _buildReportSummary(uid),
                 const SizedBox(height: 28),
@@ -114,52 +140,31 @@ class ReporterHomePage extends StatelessWidget {
     );
   }
 
-  // GREETING
+  // GREETING TANPA AVATAR
   Widget _buildGreeting(AppUser user) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(
-          radius: 27,
-          backgroundColor: lightGreen,
-          backgroundImage:
-              user.fotoUrl != null && user.fotoUrl!.isNotEmpty
-                  ? NetworkImage(user.fotoUrl!)
-                  : null,
-          child: user.fotoUrl == null || user.fotoUrl!.isEmpty
-              ? const Icon(
-                  Icons.person,
-                  color: primaryGreen,
-                  size: 30,
-                )
-              : null,
+        const Text(
+          'Selamat datang,',
+          style: TextStyle(
+            color: Colors.grey,
+            fontSize: 13,
+          ),
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Selamat datang,',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 13,
-                ),
-              ),
-              Text(
-                user.nama,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                user.nimNip,
-                style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+        const SizedBox(height: 4),
+        Text(
+          user.nama,
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          user.nimNip,
+          style: const TextStyle(
+            color: Colors.grey,
+            fontSize: 12,
           ),
         ),
       ],
@@ -233,6 +238,41 @@ class ReporterHomePage extends StatelessWidget {
           backgroundColor: primaryGreen,
           foregroundColor: Colors.white,
           elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // BUTTON RIWAYAT LAPORAN
+  Widget _buildHistoryButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton.icon(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ReportHistoryPage(),
+            ),
+          );
+        },
+        icon: const Icon(Icons.history_rounded),
+        label: const Text(
+          'Riwayat Laporan',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: primaryGreen,
+          side: const BorderSide(
+            color: primaryGreen,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
