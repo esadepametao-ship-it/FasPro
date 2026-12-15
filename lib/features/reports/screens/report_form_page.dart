@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -59,60 +60,61 @@ class _ReportFormPageState extends State<ReportFormPage> {
   ];
 
   // Data lokasi asli Fasilkom-TI untuk Gedung C dan D.
-Map<String, Map<String, List<String>>> get _lokasiFasilkom {
-  return {
-    'Gedung C': {
-      'Lantai 1': [
-        'Ruangan 101',
-        'Ruangan 102',
-        'Ruangan 103',
-        'Ruangan 104',
-        'Ruangan 105',
-        'Ruangan 106',
-        'Toilet',
-      ],
-      'Lantai 2': [
-        'Ruang Sidang',
-        'Ruang Administrasi Prodi',
-        'Ruang Dosen',
-        'Toilet',
-      ],
-      'Lantai 3': [
-        'Lab Jaringan 1',
-        'Lab Jaringan 2',
-        'Lab Jaringan 3',
-        'Lab Jaringan 4',
-        'Ruang Dosen',
-        'Toilet',
-      ],
-    },
-    'Gedung D': {
-      'Lantai 1': [
-        'Ruangan 101',
-        'Ruangan 102',
-        'Ruangan 103',
-        'Ruangan 104',
-        'Ruangan 105',
-        'Ruangan 106',
-        'Toilet',
-      ],
-      'Lantai 2': [
-        'Ruang Sidang',
-        'Ruang Administrasi Prodi',
-        'Ruang Dosen',
-        'Toilet',
-      ],
-      'Lantai 3': [
-        'Lab Pemrograman 1',
-        'Lab Pemrograman 2',
-        'Lab Pemrograman 3',
-        'Lab Pemrograman 4',
-        'Ruang Dosen',
-        'Toilet',
-      ],
-    },
-  };
-}
+  Map<String, Map<String, List<String>>> get _lokasiFasilkom {
+    return {
+      'Gedung C': {
+        'Lantai 1': [
+          'Ruangan 101',
+          'Ruangan 102',
+          'Ruangan 103',
+          'Ruangan 104',
+          'Ruangan 105',
+          'Ruangan 106',
+          'Toilet',
+        ],
+        'Lantai 2': [
+          'Ruang Sidang',
+          'Ruang Administrasi Prodi',
+          'Ruang Dosen',
+          'Toilet',
+        ],
+        'Lantai 3': [
+          'Lab Jaringan 1',
+          'Lab Jaringan 2',
+          'Lab Jaringan 3',
+          'Lab Jaringan 4',
+          'Ruang Dosen',
+          'Toilet',
+        ],
+      },
+      'Gedung D': {
+        'Lantai 1': [
+          'Ruangan 101',
+          'Ruangan 102',
+          'Ruangan 103',
+          'Ruangan 104',
+          'Ruangan 105',
+          'Ruangan 106',
+          'Toilet',
+        ],
+        'Lantai 2': [
+          'Ruang Sidang',
+          'Ruang Administrasi Prodi',
+          'Ruang Dosen',
+          'Toilet',
+        ],
+        'Lantai 3': [
+          'Lab Pemrograman 1',
+          'Lab Pemrograman 2',
+          'Lab Pemrograman 3',
+          'Lab Pemrograman 4',
+          'Ruang Dosen',
+          'Toilet',
+        ],
+      },
+    };
+  }
+
   // Data dummy untuk Gedung A, B, dan E.
   Map<String, List<String>> _dummyLokasi() {
     return {
@@ -248,16 +250,20 @@ Map<String, Map<String, List<String>>> get _lokasiFasilkom {
     );
   }
 
+  // Widget input teks dengan validasi panjang dan isi karakter.
   Widget _buildTextField({
     required String label,
     required String hint,
     required TextEditingController controller,
     required IconData icon,
     int maxLines = 1,
+    required int minLength,
+    required int maxLength,
   }) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
+      maxLength: maxLength,
       textCapitalization: TextCapitalization.sentences,
       decoration: InputDecoration(
         labelText: label,
@@ -269,9 +275,24 @@ Map<String, Map<String, List<String>>> get _lokasiFasilkom {
         ),
       ),
       validator: (value) {
-        if (value == null || value.trim().isEmpty) {
+        final text = value?.trim() ?? '';
+
+        if (text.isEmpty) {
           return '$label tidak boleh kosong';
         }
+
+        if (!RegExp(r'[a-zA-Z]').hasMatch(text)) {
+          return '$label harus mengandung huruf';
+        }
+
+        if (text.length < minLength) {
+          return '$label minimal $minLength karakter';
+        }
+
+        if (text.length > maxLength) {
+          return '$label maksimal $maxLength karakter';
+        }
+
         return null;
       },
     );
@@ -454,6 +475,8 @@ Map<String, Map<String, List<String>>> get _lokasiFasilkom {
                 hint: 'Contoh: Komputer tidak dapat menyala',
                 controller: _judulController,
                 icon: Icons.title,
+                minLength: 5,
+                maxLength: 100,
               ),
 
               const SizedBox(height: 16),
@@ -464,6 +487,8 @@ Map<String, Map<String, List<String>>> get _lokasiFasilkom {
                 controller: _deskripsiController,
                 icon: Icons.description_outlined,
                 maxLines: 4,
+                minLength: 10,
+                maxLength: 500,
               ),
 
               const SizedBox(height: 16),
