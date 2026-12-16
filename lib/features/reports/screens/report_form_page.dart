@@ -1,10 +1,14 @@
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/report_model.dart';
 import '../services/report_service.dart';
 import '../../profile/services/profile_service.dart';
+import '../../../shared/services/storage_service.dart';
 
 class ReportFormPage extends StatefulWidget {
   const ReportFormPage({super.key});
@@ -21,14 +25,20 @@ class _ReportFormPageState extends State<ReportFormPage> {
 
   final ReportService _reportService = ReportService();
   final ProfileService _profileService = ProfileService();
+  final StorageService _storageService = StorageService();
+  final ImagePicker _imagePicker = ImagePicker();
 
   bool _isSubmitting = false;
+
+  XFile? _selectedImage;
 
   String? _selectedKategori;
   String? _selectedFakultas;
   String? _selectedGedung;
   String? _selectedLantai;
   String? _selectedRuangan;
+
+  static const int _maxPhotoSize = 5 * 1024 * 1024;
 
   final List<String> _kategoriList = [
     'Kelistrikan',
@@ -207,6 +217,63 @@ class _ReportFormPageState extends State<ReportFormPage> {
     super.dispose();
   }
 
+  // Memilih foto dari galeri.
+  Future<void> _pickImage() async {
+    if (_isSubmitting) return;
+
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+      );
+
+      if (!mounted || image == null) return;
+
+      final int fileSize = await image.length();
+
+      if (fileSize == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('File foto kosong. Silakan pilih foto lain.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (fileSize > _maxPhotoSize) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ukuran foto maksimal 5 MB.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        _selectedImage = image;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal memilih foto: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // Menghapus foto yang sudah dipilih.
+  void _removeImage() {
+    if (_isSubmitting) return;
+
+    setState(() {
+      _selectedImage = null;
+    });
+  }
+
   // Widget dropdown yang digunakan bersama.
   Widget _buildDropdown({
     required String label,
@@ -321,6 +388,144 @@ class _ReportFormPageState extends State<ReportFormPage> {
     );
   }
 
+  // Widget unggah foto dan preview.
+  Widget _buildPhotoSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle(
+          'Foto Kerusakan',
+          'Tambahkan foto sebagai bukti kerusakan (opsional).',
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: _selectedImage == null
+              ? Column(
+                  children: [
+                    Icon(
+                      Icons.add_a_photo_outlined,
+                      size: 42,
+                      color: Colors.grey.shade500,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Belum ada foto yang dipilih',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Format foto dari galeri. Maksimal 5 MB.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _isSubmitting ? null : _pickImage,
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Pilih Foto'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF198754),
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.file(
+                        File(_selectedImage!.path),
+                        width: double.infinity,
+                        height: 200,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 200,
+                            alignment: Alignment.center,
+                            color: Colors.grey.shade200,
+                            child: const Text(
+                              'Preview foto tidak dapat ditampilkan.',
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _selectedImage!.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FutureBuilder<int>(
+                      future: _selectedImage!.length(),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData) {
+                          return const SizedBox.shrink();
+                        }
+
+                        final sizeInMb =
+                            snapshot.data! / (1024 * 1024);
+
+                        return Text(
+                          'Ukuran: ${sizeInMb.toStringAsFixed(2)} MB',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed:
+                                _isSubmitting ? null : _pickImage,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Ganti Foto'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF198754),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed:
+                                _isSubmitting ? null : _removeImage,
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Hapus Foto'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.red,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
   // Menyimpan laporan ke Firestore.
   Future<void> _submitReport() async {
     if (!_formKey.currentState!.validate()) return;
@@ -351,6 +556,19 @@ class _ReportFormPageState extends State<ReportFormPage> {
         throw Exception('Data profil pengguna tidak ditemukan.');
       }
 
+      // Upload foto ke Cloudinary jika pengguna memilih foto.
+      String? fotoUrl;
+
+      if (_selectedImage != null) {
+        fotoUrl = await _storageService.uploadImage(
+          _selectedImage!,
+          type: PhotoType.report,
+        );
+      }
+
+      if (!mounted) return;
+
+      // Membuat data laporan dengan URL foto dari Cloudinary.
       final report = ReportModel(
         uidPelapor: user.uid,
         namaPelapor: profile.nama,
@@ -361,10 +579,11 @@ class _ReportFormPageState extends State<ReportFormPage> {
         gedung: _selectedGedung!,
         lantai: _selectedLantai!,
         ruangan: _selectedRuangan!,
-        fotoUrl: null,
+        fotoUrl: fotoUrl,
         status: 'menunggu_verifikasi',
       );
 
+      // Menyimpan laporan ke Firestore.
       await _reportService.createReport(report);
 
       if (!mounted) return;
@@ -412,7 +631,6 @@ class _ReportFormPageState extends State<ReportFormPage> {
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
@@ -585,50 +803,8 @@ class _ReportFormPageState extends State<ReportFormPage> {
 
               const SizedBox(height: 28),
 
-              // Informasi foto.
-              _buildSectionTitle(
-                'Foto Kerusakan',
-                'Fitur unggah foto akan ditambahkan pada pengembangan berikutnya.',
-              ),
-
-              const SizedBox(height: 12),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.grey.shade300,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.image_outlined,
-                      size: 40,
-                      color: Colors.grey.shade500,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Unggah foto belum tersedia',
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Foto laporan akan bersifat opsional.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // Foto kerusakan.
+              _buildPhotoSection(),
 
               const SizedBox(height: 30),
 
@@ -637,7 +813,8 @@ class _ReportFormPageState extends State<ReportFormPage> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed: _isSubmitting ? null : _submitReport,
+                  onPressed:
+                      _isSubmitting ? null : _submitReport,
                   icon: _isSubmitting
                       ? const SizedBox(
                           width: 20,
