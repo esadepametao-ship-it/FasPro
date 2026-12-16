@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -20,6 +19,20 @@ class ReportDetailPage extends StatefulWidget {
 class _ReportDetailPageState
     extends State<ReportDetailPage> {
 
+  // Warna baru FasPro
+  static const primary = Color(0xFF1D4ED8);
+  static const primaryDark = Color(0xFF12365A);
+  static const ink = Color(0xFF172B45);
+  static const muted = Color(0xFF64748B);
+  static const background = Color(0xFFF1F6FB);
+  static const lightBlue = Color(0xFFE0F2FE);
+  static const borderColor = Color(0xFFE2E8F0);
+  static const inactive = Color(0xFF94A3B8);
+
+  static const success = Color(0xFF15803D);
+  static const danger = Color(0xFFDC2626);
+  static const warning = Color(0xFFB45309);
+
   Stream<DocumentSnapshot<Map<String, dynamic>>>?
       _detailStream;
 
@@ -29,7 +42,6 @@ class _ReportDetailPageState
 
     final reportId = widget.report.id;
 
-    // Mendengarkan perubahan detail laporan
     if (reportId != null) {
       _detailStream = FirebaseFirestore.instance
           .collection('reports')
@@ -38,72 +50,73 @@ class _ReportDetailPageState
     }
   }
 
-  // Menentukan warna status
-  Color _getStatusColor(String status) {
+  // Pengelompokan status khusus pelapor
+  String _getDisplayStatus(String status) {
     switch (status) {
       case 'menunggu_verifikasi':
-        return Colors.orange.shade800;
+        return 'dikirim';
 
       case 'diverifikasi':
-        return Colors.blue.shade700;
-
       case 'ditugaskan':
-        return Colors.lightBlue.shade800;
-
       case 'dikerjakan':
-        return Colors.deepPurple;
+        return 'diterima';
 
       case 'selesai':
-        return Colors.green.shade700;
+        return 'selesai';
 
       case 'ditolak':
-        return Colors.red.shade700;
+        return 'ditolak';
 
       default:
-        return Colors.grey;
+        return 'unknown';
     }
   }
 
-  // Menentukan nama status
   String _getStatusLabel(String status) {
-    switch (status) {
-      case 'menunggu_verifikasi':
-        return 'Menunggu Verifikasi';
+    switch (_getDisplayStatus(status)) {
+      case 'dikirim':
+        return 'Laporan Berhasil Dikirim';
 
-      case 'diverifikasi':
-        return 'Diverifikasi';
-
-      case 'ditugaskan':
-        return 'Ditugaskan';
-
-      case 'dikerjakan':
-        return 'Dikerjakan';
+      case 'diterima':
+        return 'Laporan Diterima';
 
       case 'selesai':
-        return 'Selesai';
+        return 'Perbaikan Selesai';
 
       case 'ditolak':
-        return 'Ditolak';
+        return 'Laporan Ditolak';
 
       default:
-        return status.replaceAll('_', ' ');
+        return 'Status Belum Diketahui';
     }
   }
 
-  // Menentukan ikon status
+  Color _getStatusColor(String status) {
+    switch (_getDisplayStatus(status)) {
+      case 'dikirim':
+        return warning;
+
+      case 'diterima':
+        return primary;
+
+      case 'selesai':
+        return success;
+
+      case 'ditolak':
+        return danger;
+
+      default:
+        return muted;
+    }
+  }
+
   IconData _getStatusIcon(String status) {
-    switch (status) {
-      case 'menunggu_verifikasi':
-        return Icons.hourglass_empty_rounded;
+    switch (_getDisplayStatus(status)) {
+      case 'dikirim':
+        return Icons.send_outlined;
 
-      case 'diverifikasi':
+      case 'diterima':
         return Icons.verified_outlined;
-
-      case 'ditugaskan':
-        return Icons.assignment_ind_outlined;
-
-      case 'dikerjakan':
-        return Icons.build_circle_outlined;
 
       case 'selesai':
         return Icons.check_circle_outline;
@@ -116,14 +129,45 @@ class _ReportDetailPageState
     }
   }
 
+  String _getStatusDescription(String status) {
+    switch (_getDisplayStatus(status)) {
+      case 'dikirim':
+        return 'Laporanmu berhasil dikirim dan '
+            'akan ditinjau oleh admin.';
+
+      case 'diterima':
+        return 'Laporanmu telah disetujui '
+            'dan akan ditindaklanjuti.';
+
+      case 'selesai':
+        return 'Fasilitas yang kamu laporkan '
+            'telah selesai diperbaiki.';
+
+      case 'ditolak':
+        return 'Laporanmu tidak dapat '
+            'ditindaklanjuti.';
+
+      default:
+        return 'Informasi status belum tersedia.';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: background,
+
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: primaryDark,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
         title: const Text(
           'Detail Laporan',
           style: TextStyle(
-            fontWeight: FontWeight.bold,
+            color: ink,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -135,19 +179,20 @@ class _ReportDetailPageState
               stream: _detailStream,
               builder: (context, snapshot) {
 
-                // Loading
                 if (snapshot.connectionState ==
                     ConnectionState.waiting) {
                   return const Center(
-                    child: CircularProgressIndicator(),
+                    child: CircularProgressIndicator(
+                      color: primary,
+                    ),
                   );
                 }
 
-                // Error
                 if (snapshot.hasError) {
                   return const Center(
                     child: Text(
                       'Gagal memuat detail laporan.',
+                      style: TextStyle(color: muted),
                     ),
                   );
                 }
@@ -156,7 +201,10 @@ class _ReportDetailPageState
 
                 if (data == null) {
                   return const Center(
-                    child: Text('Laporan tidak ditemukan.'),
+                    child: Text(
+                      'Laporan tidak ditemukan.',
+                      style: TextStyle(color: muted),
+                    ),
                   );
                 }
 
@@ -165,9 +213,9 @@ class _ReportDetailPageState
                   documentId: snapshot.data!.id,
                 );
 
-                // Membaca alasan penolakan dari Firestore
                 final alasanPenolakan =
-                    data['alasanPenolakan']?.toString() ?? '';
+                    data['alasanPenolakan']
+                        ?.toString() ?? '';
 
                 return _buildContent(
                   report,
@@ -178,40 +226,72 @@ class _ReportDetailPageState
     );
   }
 
-  // Isi halaman detail
+  // Isi halaman detail laporan
   Widget _buildContent(
     ReportModel report,
     String alasanPenolakan,
   ) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
 
+          // Status utama laporan
           _buildStatus(report.status),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
           // Alasan penolakan
           if (report.status == 'ditolak') ...[
             _buildSection(
               title: 'Alasan Penolakan',
-              child: Text(
-                alasanPenolakan.trim().isNotEmpty
-                    ? alasanPenolakan
-                    : 'Alasan penolakan belum tersedia.',
-                style: TextStyle(
-                  color: Colors.red.shade700,
-                  fontSize: 14,
-                  height: 1.5,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: danger.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: danger,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+
+                    Expanded(
+                      child: Text(
+                        alasanPenolakan.trim().isNotEmpty
+                            ? alasanPenolakan
+                            : 'Alasan penolakan belum tersedia.',
+                        style: const TextStyle(
+                          color: danger,
+                          fontSize: 13,
+                          height: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
 
             const SizedBox(height: 16),
           ],
+
+          // Timeline perkembangan
+          _buildSection(
+            title: 'Perkembangan Laporan',
+            child: _buildTimeline(report),
+          ),
+
+          const SizedBox(height: 16),
 
           // Informasi laporan
           _buildSection(
@@ -220,36 +300,63 @@ class _ReportDetailPageState
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
-
               children: [
-                _detailItem(
-                  'Judul Laporan',
+
+                Text(
                   report.judul,
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
 
+                const SizedBox(height: 12),
+
+                const Divider(
+                  color: borderColor,
+                  height: 1,
+                ),
+
+                const SizedBox(height: 16),
+
                 _detailItem(
+                  Icons.category_outlined,
                   'Kategori',
                   report.kategori,
                 ),
 
                 _detailItem(
+                  Icons.school_outlined,
                   'Fakultas',
                   report.fakultas,
                 ),
 
                 _detailItem(
+                  Icons.apartment_outlined,
                   'Gedung',
                   report.gedung,
                 ),
 
                 _detailItem(
+                  Icons.layers_outlined,
                   'Lantai',
                   report.lantai,
                 ),
 
                 _detailItem(
+                  Icons.location_on_outlined,
                   'Ruangan',
                   report.ruangan,
+                ),
+
+                _detailItem(
+                  Icons.calendar_today_outlined,
+                  'Waktu Pengiriman',
+                  report.createdAt != null
+                      ? _formatDate(report.createdAt!)
+                      : 'Tanggal tidak tersedia',
+                  isLast: true,
                 ),
               ],
             ),
@@ -261,8 +368,11 @@ class _ReportDetailPageState
           _buildSection(
             title: 'Deskripsi',
             child: Text(
-              report.deskripsi,
+              report.deskripsi.trim().isNotEmpty
+                  ? report.deskripsi
+                  : 'Tidak ada deskripsi.',
               style: const TextStyle(
+                color: ink,
                 fontSize: 14,
                 height: 1.6,
               ),
@@ -271,41 +381,19 @@ class _ReportDetailPageState
 
           const SizedBox(height: 16),
 
-          // Foto bukti
+          // Foto bukti laporan
           _buildSection(
             title: 'Foto Bukti Laporan',
             child: _buildPhotos(report.fotoUrl),
           ),
 
           const SizedBox(height: 16),
-
-          // Timeline laporan
-          _buildSection(
-            title: 'Perkembangan Laporan',
-            child: _buildTimeline(report),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Tanggal laporan
-          _buildSection(
-            title: 'Waktu Pengiriman',
-            child: Text(
-              report.createdAt != null
-                  ? _formatDate(report.createdAt!)
-                  : 'Tanggal tidak tersedia',
-
-              style: const TextStyle(
-                fontSize: 14,
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  // Tampilan status laporan
+  // Kartu status utama
   Widget _buildStatus(String status) {
     final statusColor = _getStatusColor(status);
 
@@ -314,32 +402,43 @@ class _ReportDetailPageState
       padding: const EdgeInsets.all(18),
 
       decoration: BoxDecoration(
-        color: statusColor.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(14),
+        color: statusColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: statusColor.withValues(alpha: 0.15),
+        ),
       ),
 
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
 
-          Icon(
-            _getStatusIcon(status),
-            color: statusColor,
-            size: 30,
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              _getStatusIcon(status),
+              color: statusColor,
+              size: 28,
+            ),
           ),
 
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
 
           Expanded(
             child: Column(
               crossAxisAlignment:
                   CrossAxisAlignment.start,
-
               children: [
 
                 const Text(
                   'Status Laporan',
                   style: TextStyle(
-                    color: Colors.grey,
+                    color: muted,
                     fontSize: 12,
                   ),
                 ),
@@ -350,8 +449,19 @@ class _ReportDetailPageState
                   _getStatusLabel(status),
                   style: TextStyle(
                     color: statusColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+
+                const SizedBox(height: 7),
+
+                Text(
+                  _getStatusDescription(status),
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 12,
+                    height: 1.5,
                   ),
                 ),
               ],
@@ -362,7 +472,7 @@ class _ReportDetailPageState
     );
   }
 
-  // Section card
+  // Kartu setiap bagian informasi
   Widget _buildSection({
     required String title,
     required Widget child,
@@ -372,25 +482,25 @@ class _ReportDetailPageState
       padding: const EdgeInsets.all(18),
 
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
       ),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
 
           Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
+              color: ink,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           child,
         ],
@@ -398,33 +508,65 @@ class _ReportDetailPageState
     );
   }
 
-  // Informasi detail
-  Widget _detailItem(String title, String value) {
+  // Informasi detail dengan ikon
+  Widget _detailItem(
+    IconData icon,
+    String title,
+    String value, {
+    bool isLast = false,
+  }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.only(
+        bottom: isLast ? 0 : 16,
+      ),
 
-      child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
 
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Colors.grey,
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: lightBlue,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              icon,
+              color: primary,
+              size: 20,
             ),
           ),
 
-          const SizedBox(height: 5),
+          const SizedBox(width: 12),
 
-          Text(
-            value.isNotEmpty ? value : '-',
+          Expanded(
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
 
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 12,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                Text(
+                  value.trim().isNotEmpty
+                      ? value
+                      : '-',
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -432,34 +574,31 @@ class _ReportDetailPageState
     );
   }
 
-  // Menampilkan foto dari URL
+  // Foto kerusakan
   Widget _buildPhotos(String? fotoUrl) {
-
     if (fotoUrl == null || fotoUrl.trim().isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(24),
-
+        padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
-          color: Colors.grey.withValues(alpha: 0.08),
+          color: background,
           borderRadius: BorderRadius.circular(12),
         ),
-
         child: const Column(
           children: [
 
             Icon(
               Icons.image_not_supported_outlined,
-              color: Colors.grey,
-              size: 45,
+              color: inactive,
+              size: 42,
             ),
 
-            SizedBox(height: 8),
+            SizedBox(height: 10),
 
             Text(
               'Belum ada foto bukti.',
               style: TextStyle(
-                color: Colors.grey,
+                color: muted,
                 fontSize: 13,
               ),
             ),
@@ -472,7 +611,7 @@ class _ReportDetailPageState
       borderRadius: BorderRadius.circular(12),
 
       child: Image.network(
-        fotoUrl,
+        fotoUrl.trim(),
         width: double.infinity,
         height: 220,
         fit: BoxFit.cover,
@@ -489,7 +628,9 @@ class _ReportDetailPageState
           return const SizedBox(
             height: 220,
             child: Center(
-              child: CircularProgressIndicator(),
+              child: CircularProgressIndicator(
+                color: primary,
+              ),
             ),
           );
         },
@@ -499,15 +640,13 @@ class _ReportDetailPageState
           error,
           stackTrace,
         ) {
-          return const SizedBox(
+          return Container(
             height: 150,
-
-            child: Center(
+            color: background,
+            child: const Center(
               child: Text(
                 'Foto gagal dimuat.',
-                style: TextStyle(
-                  color: Colors.grey,
-                ),
+                style: TextStyle(color: muted),
               ),
             ),
           );
@@ -516,93 +655,81 @@ class _ReportDetailPageState
     );
   }
 
-  // Timeline perkembangan laporan
+  // Timeline sederhana khusus pelapor
   Widget _buildTimeline(ReportModel report) {
+    final status = _getDisplayStatus(report.status);
 
-    final primaryColor =
-        Theme.of(context).colorScheme.primary;
+    final bool diterima =
+        status == 'diterima' || status == 'selesai';
 
-    final List<String> tahapan = [
-      'menunggu_verifikasi',
-      'diverifikasi',
-      'ditugaskan',
-      'dikerjakan',
-      'selesai',
-    ];
+    final bool selesai = status == 'selesai';
 
-    final statusIndex =
-        tahapan.indexOf(report.status);
+    final bool ditolak = status == 'ditolak';
 
     return Column(
       children: [
 
-        // Laporan pertama kali dikirim
+        // Tahap 1: laporan berhasil dikirim
         _timelineItem(
-          title: 'Laporan Dikirim',
+          title: 'Laporan Berhasil Dikirim',
+
           subtitle: report.createdAt != null
               ? _formatDate(report.createdAt!)
-              : 'Tanggal tidak tersedia',
+              : 'Laporan berhasil masuk ke sistem.',
 
-          color: primaryColor,
+          color: primary,
           icon: Icons.check_circle,
-          isLast: false,
+          isLast: status == 'unknown',
         ),
 
-        // Jika laporan ditolak
-        if (report.status == 'ditolak')
+        // Jalur laporan ditolak
+        if (ditolak)
           _timelineItem(
             title: 'Laporan Ditolak',
             subtitle: 'Laporan tidak disetujui admin.',
-            color: Colors.red,
+            color: danger,
             icon: Icons.cancel,
             isLast: true,
           )
 
-        // Jika laporan tidak ditolak
-        else
-          ...List.generate(tahapan.length, (index) {
+        // Jalur laporan diterima
+        else if (status != 'unknown') ...[
 
-            final selesai = index < statusIndex;
+          _timelineItem(
+            title: 'Laporan Diterima',
 
-            final aktif = index == statusIndex;
+            subtitle: diterima
+                ? 'Laporan telah disetujui '
+                    'dan akan ditindaklanjuti.'
+                : 'Menunggu persetujuan admin.',
 
-            final tahapTerakhir =
-                index == tahapan.length - 1;
+            color: diterima ? primary : inactive,
 
-            final Color warna;
+            icon: diterima
+                ? Icons.check_circle
+                : Icons.radio_button_unchecked,
 
-            final IconData ikon;
+            isLast: false,
+          ),
 
-            final String keterangan;
+          _timelineItem(
+            title: 'Perbaikan Selesai',
 
-            if (selesai ||
-                (aktif && report.status == 'selesai')) {
+            subtitle: selesai
+                ? 'Fasilitas telah selesai diperbaiki.'
+                : diterima
+                    ? 'Menunggu penyelesaian perbaikan.'
+                    : 'Belum tercapai.',
 
-              warna = primaryColor;
-              ikon = Icons.check_circle;
-              keterangan = 'Tahap tercapai';
+            color: selesai ? success : inactive,
 
-            } else if (aktif) {
+            icon: selesai
+                ? Icons.check_circle
+                : Icons.radio_button_unchecked,
 
-              warna = _getStatusColor(report.status);
-              ikon = _getStatusIcon(report.status);
-              keterangan = 'Status saat ini';
-
-            } else {
-
-              warna = Colors.grey;
-              ikon = Icons.radio_button_unchecked;
-              keterangan = 'Belum tercapai';
-            }
-
-            return _timelineItem(
-              title: _getStatusLabel(tahapan[index]),
-              subtitle: keterangan,
-              color: warna,
-              icon: ikon,
-              isLast: tahapTerakhir,
-            );
-          }),
+            isLast: true,
+          ),
+        ],
       ],
     );
   }
@@ -617,14 +744,11 @@ class _ReportDetailPageState
   }) {
     return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
-
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
 
           SizedBox(
-            width: 30,
-
+            width: 28,
             child: Column(
               children: [
 
@@ -638,7 +762,7 @@ class _ReportDetailPageState
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: Colors.grey.shade300,
+                      color: borderColor,
                     ),
                   ),
               ],
@@ -649,19 +773,17 @@ class _ReportDetailPageState
 
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(
-                bottom: 22,
+              padding: EdgeInsets.only(
+                bottom: isLast ? 0 : 24,
               ),
 
               child: Column(
                 crossAxisAlignment:
                     CrossAxisAlignment.start,
-
                 children: [
 
                   Text(
                     title,
-
                     style: TextStyle(
                       color: color,
                       fontWeight: FontWeight.w600,
@@ -669,14 +791,14 @@ class _ReportDetailPageState
                     ),
                   ),
 
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
 
                   Text(
                     subtitle,
-
                     style: const TextStyle(
-                      color: Colors.grey,
+                      color: muted,
                       fontSize: 12,
+                      height: 1.4,
                     ),
                   ),
                 ],
@@ -688,7 +810,7 @@ class _ReportDetailPageState
     );
   }
 
-  // Format tanggal
+  // Format tanggal Indonesia
   String _formatDate(DateTime date) {
     const months = [
       'Januari',
@@ -705,6 +827,8 @@ class _ReportDetailPageState
       'Desember',
     ];
 
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+    return '${date.day} '
+        '${months[date.month - 1]} '
+        '${date.year}';
   }
 }

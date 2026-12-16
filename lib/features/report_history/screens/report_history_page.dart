@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -16,23 +15,27 @@ class ReportHistoryPage extends StatefulWidget {
 
 class _ReportHistoryPageState
     extends State<ReportHistoryPage> {
-
   final ReportService _reportService = ReportService();
 
   Stream<List<ReportModel>>? _reportsStream;
 
-  // Status filter yang sedang dipilih
+  // Warna baru FasPro
+  static const primary = Color(0xFF1D4ED8);
+  static const primaryDark = Color(0xFF12365A);
+  static const ink = Color(0xFF172B45);
+  static const muted = Color(0xFF64748B);
+  static const background = Color(0xFFF1F6FB);
+  static const lightBlue = Color(0xFFE0F2FE);
+
   String _selectedStatus = 'semua';
 
-  // Daftar pilihan filter
-  final Map<String, String> _statusOptions = {
+  // Pilihan filter khusus tampilan pelapor
+  static const Map<String, String> _statusOptions = {
     'semua': 'Semua Status',
-    'menunggu_verifikasi': 'Menunggu Verifikasi',
-    'diverifikasi': 'Diverifikasi',
-    'ditugaskan': 'Ditugaskan',
-    'dikerjakan': 'Dikerjakan',
-    'selesai': 'Selesai',
-    'ditolak': 'Ditolak',
+    'dikirim': 'Laporan Berhasil Dikirim',
+    'diterima': 'Laporan Diterima',
+    'ditolak': 'Laporan Ditolak',
+    'selesai': 'Perbaikan Selesai',
   };
 
   @override
@@ -47,34 +50,91 @@ class _ReportHistoryPageState
     }
   }
 
-  // Menentukan warna berdasarkan status laporan
-  Color _getStatusColor(String status) {
+  // Mengelompokkan status tanpa mengubah Firestore
+  String _getDisplayStatus(String status) {
     switch (status) {
       case 'menunggu_verifikasi':
-        return Colors.orange.shade800;
+        return 'dikirim';
 
       case 'diverifikasi':
-        return Colors.blue.shade700;
-
       case 'ditugaskan':
-        return Colors.lightBlue.shade800;
-
       case 'dikerjakan':
-        return Colors.deepPurple;
+        return 'diterima';
 
       case 'selesai':
-        return Colors.green.shade700;
+        return 'selesai';
 
       case 'ditolak':
-        return Colors.red.shade700;
+        return 'ditolak';
 
       default:
-        return Colors.grey;
+        return 'unknown';
     }
   }
 
-  // Membuka detail laporan
-  void _openPreview(ReportModel laporan) {
+  // Warna indikator status
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'dikirim':
+        return const Color(0xFFB45309);
+
+      case 'diterima':
+        return primary;
+
+      case 'selesai':
+        return const Color(0xFF15803D);
+
+      case 'ditolak':
+        return const Color(0xFFDC2626);
+
+      default:
+        return muted;
+    }
+  }
+
+  // Ikon berdasarkan kategori kerusakan
+  IconData _getCategoryIcon(String kategori) {
+    final category = kategori.toLowerCase();
+
+    if (category.contains('ac') ||
+        category.contains('pendingin') ||
+        category.contains('ventilasi')) {
+      return Icons.ac_unit_rounded;
+    }
+
+    if (category.contains('komputer') ||
+        category.contains('elektronik')) {
+      return Icons.computer_rounded;
+    }
+
+    if (category.contains('jaringan') ||
+        category.contains('internet')) {
+      return Icons.wifi_rounded;
+    }
+
+    if (category.contains('listrik') ||
+        category.contains('lampu') ||
+        category.contains('penerangan')) {
+      return Icons.lightbulb_outline_rounded;
+    }
+
+    if (category.contains('toilet') ||
+        category.contains('sanitasi') ||
+        category.contains('air')) {
+      return Icons.water_drop_outlined;
+    }
+
+    if (category.contains('furnitur') ||
+        category.contains('meja') ||
+        category.contains('kursi')) {
+      return Icons.chair_outlined;
+    }
+
+    return Icons.build_outlined;
+  }
+
+  // Membuka halaman detail laporan
+  void _openDetail(ReportModel laporan) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -85,52 +145,240 @@ class _ReportHistoryPageState
     );
   }
 
+  // Kartu laporan yang lebih ringkas
+  Widget _buildReportCard(ReportModel laporan) {
+    final displayStatus =
+        _getDisplayStatus(laporan.status);
+
+    final statusColor =
+        _getStatusColor(displayStatus);
+
+    return Card(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(
+          color: Color(0xFFE2E8F0),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openDetail(laporan),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment:
+                CrossAxisAlignment.center,
+            children: [
+              // Ikon kategori laporan
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: lightBlue,
+                  borderRadius:
+                      BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  _getCategoryIcon(laporan.kategori),
+                  color: primary,
+                  size: 24,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              // Informasi laporan
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      laporan.judul,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    Text(
+                      '${laporan.gedung} • '
+                      '${laporan.ruangan}',
+                      style: const TextStyle(
+                        color: muted,
+                        fontSize: 12,
+                      ),
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    // Badge status laporan
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(
+                          alpha: 0.10,
+                        ),
+                        borderRadius:
+                            BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        _statusOptions[displayStatus] ??
+                            'Status belum diketahui',
+                        style: TextStyle(
+                          color: statusColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: muted,
+                size: 24,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Tampilan ketika laporan kosong
+  Widget _buildEmptyState(bool semuaKosong) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: const BoxDecoration(
+                color: lightBlue,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.assignment_outlined,
+                color: primary,
+                size: 38,
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            Text(
+              semuaKosong
+                  ? 'Belum Ada Laporan'
+                  : 'Laporan Tidak Ditemukan',
+              style: const TextStyle(
+                color: ink,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              semuaKosong
+                  ? 'Laporan yang kamu kirim akan '
+                      'ditampilkan di sini.'
+                  : 'Tidak ada laporan dengan '
+                      'status yang dipilih.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: muted,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final primaryColor =
-        Theme.of(context).colorScheme.primary;
-
     return Scaffold(
+      backgroundColor: background,
+
       appBar: AppBar(
-        title: const Text('Riwayat Laporan'),
+        backgroundColor: Colors.white,
+        foregroundColor: primaryDark,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: const Text(
+          'Riwayat Laporan',
+          style: TextStyle(
+            color: ink,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
 
       body: _reportsStream == null
           ? const Center(
-              child: Text('Silakan login terlebih dahulu.'),
+              child: Text(
+                'Silakan login terlebih dahulu.',
+              ),
             )
           : StreamBuilder<List<ReportModel>>(
               stream: _reportsStream,
-
               builder: (context, snapshot) {
-
                 // Loading
                 if (snapshot.connectionState ==
                     ConnectionState.waiting) {
                   return const Center(
-                    child: CircularProgressIndicator(),
+                    child: CircularProgressIndicator(
+                      color: primary,
+                    ),
                   );
                 }
 
                 // Error
                 if (snapshot.hasError) {
                   return const Center(
-                    child: Text('Gagal memuat laporan.'),
+                    child: Text(
+                      'Gagal memuat laporan.',
+                      style: TextStyle(color: muted),
+                    ),
                   );
                 }
 
-                final semuaLaporan = snapshot.data ?? [];
+                final semuaLaporan =
+                    snapshot.data ?? [];
 
-                // Menyaring laporan berdasarkan filter
-                final laporanList =
-                    _selectedStatus == 'semua'
-                        ? semuaLaporan.toList()
-                        : semuaLaporan.where((laporan) {
-                            return laporan.status ==
-                                _selectedStatus;
-                          }).toList();
+                // Filter berdasarkan status tampilan
+                final laporanList = semuaLaporan
+                    .where((laporan) {
+                  return _selectedStatus == 'semua' ||
+                      _getDisplayStatus(laporan.status) ==
+                          _selectedStatus;
+                }).toList();
 
-                // Mengurutkan laporan terbaru
+                // Urutkan laporan terbaru
                 laporanList.sort((a, b) {
                   final tanggalA = a.createdAt ??
                       DateTime.fromMillisecondsSinceEpoch(0);
@@ -144,41 +392,80 @@ class _ReportHistoryPageState
                 return Column(
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
-
                   children: [
-
-                    // Bagian filter laporan
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        16, 16, 16, 8,
+                      padding:
+                          const EdgeInsets.fromLTRB(
+                        16, 20, 16, 8,
                       ),
                       child: Column(
                         crossAxisAlignment:
                             CrossAxisAlignment.start,
                         children: [
-
                           const Text(
                             'Pantau perkembangan laporanmu.',
                             style: TextStyle(
-                              color: Colors.grey,
+                              color: muted,
                               fontSize: 14,
                             ),
                           ),
 
                           const SizedBox(height: 16),
 
+                          // Filter empat status
                           DropdownButtonFormField<String>(
                             initialValue: _selectedStatus,
                             isExpanded: true,
+                            dropdownColor: Colors.white,
+
+                            icon: const Icon(
+                              Icons.keyboard_arrow_down,
+                              color: muted,
+                            ),
+
+                            style: const TextStyle(
+                              color: ink,
+                              fontSize: 14,
+                            ),
 
                             decoration: InputDecoration(
                               labelText: 'Filter Status',
-                              prefixIcon: const Icon(
-                                Icons.filter_list,
+                              labelStyle: const TextStyle(
+                                color: muted,
                               ),
+                              filled: true,
+                              fillColor: Colors.white,
+
+                              prefixIcon: const Icon(
+                                Icons.filter_list_rounded,
+                                color: primary,
+                              ),
+
                               border: OutlineInputBorder(
                                 borderRadius:
                                     BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFCBD5E1),
+                                ),
+                              ),
+
+                              enabledBorder:
+                                  OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFFCBD5E1),
+                                ),
+                              ),
+
+                              focusedBorder:
+                                  OutlineInputBorder(
+                                borderRadius:
+                                    BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: primary,
+                                  width: 1.5,
+                                ),
                               ),
                             ),
 
@@ -199,167 +486,35 @@ class _ReportHistoryPageState
                             },
                           ),
 
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
 
                           Text(
-                            '${laporanList.length} laporan ditemukan',
+                            '${laporanList.length} '
+                            'laporan ditemukan',
                             style: const TextStyle(
-                              color: Colors.grey,
-                              fontSize: 13,
+                              color: muted,
+                              fontSize: 12,
                             ),
                           ),
                         ],
                       ),
                     ),
 
-                    // Daftar laporan
+                    // Daftar riwayat laporan
                     Expanded(
                       child: laporanList.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.assignment_outlined,
-                                    size: 64,
-                                    color: Colors.grey,
-                                  ),
-
-                                  const SizedBox(height: 12),
-
-                                  Text(
-                                    semuaLaporan.isEmpty
-                                        ? 'Belum ada laporan.'
-                                        : 'Tidak ada laporan dengan status ini.',
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ],
-                              ),
+                          ? _buildEmptyState(
+                              semuaLaporan.isEmpty,
                             )
-
                           : ListView.builder(
                               padding:
-                                  const EdgeInsets.all(16),
-
+                                  const EdgeInsets.fromLTRB(
+                                16, 8, 16, 16,
+                              ),
                               itemCount: laporanList.length,
-
                               itemBuilder: (context, index) {
-                                final laporan =
-                                    laporanList[index];
-
-                                final statusColor =
-                                    _getStatusColor(
-                                  laporan.status,
-                                );
-
-                                return Card(
-                                  margin: const EdgeInsets.only(
-                                    bottom: 12,
-                                  ),
-
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.all(16),
-
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-
-                                      children: [
-
-                                        Text(
-                                          laporan.judul,
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight:
-                                                FontWeight.bold,
-                                          ),
-                                        ),
-
-                                        const SizedBox(height: 8),
-
-                                        Text(
-                                          '${laporan.gedung} - ${laporan.ruangan}',
-                                        ),
-
-                                        const SizedBox(height: 8),
-
-                                        Text(
-                                          'Kategori: ${laporan.kategori}',
-                                        ),
-
-                                        const SizedBox(height: 12),
-
-                                        // Status laporan
-                                        Container(
-                                          padding:
-                                              const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
-                                          ),
-
-                                          decoration: BoxDecoration(
-                                            color: statusColor
-                                                .withValues(alpha: 0.10),
-
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-
-                                          child: Text(
-                                            _statusOptions[laporan.status] ??
-                                                laporan.status
-                                                    .replaceAll('_', ' '),
-
-                                            style: TextStyle(
-                                              color: statusColor,
-                                              fontWeight:
-                                                  FontWeight.bold,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ),
-
-                                        const SizedBox(height: 12),
-
-                                        // Tombol Preview
-                                        Align(
-                                          alignment:
-                                              Alignment.centerRight,
-
-                                          child: OutlinedButton.icon(
-                                            onPressed: () {
-                                              _openPreview(laporan);
-                                            },
-
-                                            icon: const Icon(
-                                              Icons.visibility_outlined,
-                                              size: 18,
-                                            ),
-
-                                            label:
-                                                const Text('Preview'),
-
-                                            style:
-                                                OutlinedButton.styleFrom(
-                                              foregroundColor:
-                                                  primaryColor,
-
-                                              side: BorderSide(
-                                                color: primaryColor,
-                                              ),
-
-                                              shape:
-                                                  RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                return _buildReportCard(
+                                  laporanList[index],
                                 );
                               },
                             ),
