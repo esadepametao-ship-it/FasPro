@@ -1,27 +1,20 @@
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../models/report_model.dart';
 
 class ReportDetailPage extends StatefulWidget {
   final ReportModel report;
 
-  const ReportDetailPage({
-    super.key,
-    required this.report,
-  });
+  const ReportDetailPage({super.key, required this.report});
 
   @override
-  State<ReportDetailPage> createState() =>
-      _ReportDetailPageState();
+  State<ReportDetailPage> createState() => _ReportDetailPageState();
 }
 
-class _ReportDetailPageState
-    extends State<ReportDetailPage> {
-
-  Stream<DocumentSnapshot<Map<String, dynamic>>>?
-      _detailStream;
+class _ReportDetailPageState extends State<ReportDetailPage> {
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _detailStream;
 
   @override
   void initState() {
@@ -45,7 +38,7 @@ class _ReportDetailPageState
         return Colors.orange.shade800;
 
       case 'diverifikasi':
-        return Colors.blue.shade700;
+        return AppColors.primary;
 
       case 'ditugaskan':
         return Colors.lightBlue.shade800;
@@ -60,7 +53,7 @@ class _ReportDetailPageState
         return Colors.red.shade700;
 
       default:
-        return Colors.grey;
+        return AppColors.muted;
     }
   }
 
@@ -119,27 +112,32 @@ class _ReportDetailPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
+
       appBar: AppBar(
+        backgroundColor: AppColors.primaryDark,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: AppColors.white),
+
         title: const Text(
           'Detail Laporan',
           style: TextStyle(
             fontWeight: FontWeight.bold,
+            fontSize: 21,
+            color: AppColors.white,
           ),
         ),
       ),
 
       body: _detailStream == null
           ? _buildContent(widget.report, '')
-          : StreamBuilder<
-              DocumentSnapshot<Map<String, dynamic>>>(
+          : StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
               stream: _detailStream,
               builder: (context, snapshot) {
-
                 // Loading
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
-                    child: CircularProgressIndicator(),
+                    child: CircularProgressIndicator(color: AppColors.primary),
                   );
                 }
 
@@ -148,6 +146,7 @@ class _ReportDetailPageState
                   return const Center(
                     child: Text(
                       'Gagal memuat detail laporan.',
+                      style: TextStyle(color: AppColors.ink),
                     ),
                   );
                 }
@@ -156,7 +155,10 @@ class _ReportDetailPageState
 
                 if (data == null) {
                   return const Center(
-                    child: Text('Laporan tidak ditemukan.'),
+                    child: Text(
+                      'Laporan tidak ditemukan.',
+                      style: TextStyle(color: AppColors.ink),
+                    ),
                   );
                 }
 
@@ -169,27 +171,20 @@ class _ReportDetailPageState
                 final alasanPenolakan =
                     data['alasanPenolakan']?.toString() ?? '';
 
-                return _buildContent(
-                  report,
-                  alasanPenolakan,
-                );
+                return _buildContent(report, alasanPenolakan);
               },
             ),
     );
   }
 
   // Isi halaman detail
-  Widget _buildContent(
-    ReportModel report,
-    String alasanPenolakan,
-  ) {
+  Widget _buildContent(ReportModel report, String alasanPenolakan) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           _buildStatus(report.status),
 
           const SizedBox(height: 20),
@@ -218,39 +213,20 @@ class _ReportDetailPageState
             title: 'Informasi Laporan',
 
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-                _detailItem(
-                  'Judul Laporan',
-                  report.judul,
-                ),
+                _detailItem('Judul Laporan', report.judul),
 
-                _detailItem(
-                  'Kategori',
-                  report.kategori,
-                ),
+                _detailItem('Kategori', report.kategori),
 
-                _detailItem(
-                  'Fakultas',
-                  report.fakultas,
-                ),
+                _detailItem('Fakultas', report.fakultas),
 
-                _detailItem(
-                  'Gedung',
-                  report.gedung,
-                ),
+                _detailItem('Gedung', report.gedung),
 
-                _detailItem(
-                  'Lantai',
-                  report.lantai,
-                ),
+                _detailItem('Lantai', report.lantai),
 
-                _detailItem(
-                  'Ruangan',
-                  report.ruangan,
-                ),
+                _detailItem('Ruangan', report.ruangan),
               ],
             ),
           ),
@@ -265,6 +241,7 @@ class _ReportDetailPageState
               style: const TextStyle(
                 fontSize: 14,
                 height: 1.6,
+                color: AppColors.ink,
               ),
             ),
           ),
@@ -295,9 +272,7 @@ class _ReportDetailPageState
                   ? _formatDate(report.createdAt!)
                   : 'Tanggal tidak tersedia',
 
-              style: const TextStyle(
-                fontSize: 14,
-              ),
+              style: const TextStyle(fontSize: 14, color: AppColors.ink),
             ),
           ),
         ],
@@ -320,28 +295,18 @@ class _ReportDetailPageState
 
       child: Row(
         children: [
-
-          Icon(
-            _getStatusIcon(status),
-            color: statusColor,
-            size: 30,
-          ),
+          Icon(_getStatusIcon(status), color: statusColor, size: 30),
 
           const SizedBox(width: 12),
 
           Expanded(
             child: Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
-
                 const Text(
                   'Status Laporan',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
 
                 const SizedBox(height: 5),
@@ -363,30 +328,26 @@ class _ReportDetailPageState
   }
 
   // Section card
-  Widget _buildSection({
-    required String title,
-    required Widget child,
-  }) {
+  Widget _buildSection({required String title, required Widget child}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
 
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(14),
       ),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           Text(
             title,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 15,
+              color: AppColors.ink,
             ),
           ),
 
@@ -404,17 +365,12 @@ class _ReportDetailPageState
       padding: const EdgeInsets.only(bottom: 14),
 
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 12,
-              color: Colors.grey,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
           ),
 
           const SizedBox(height: 5),
@@ -425,6 +381,7 @@ class _ReportDetailPageState
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
+              color: AppColors.ink,
             ),
           ),
         ],
@@ -434,23 +391,21 @@ class _ReportDetailPageState
 
   // Menampilkan foto dari URL
   Widget _buildPhotos(String? fotoUrl) {
-
     if (fotoUrl == null || fotoUrl.trim().isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(24),
 
         decoration: BoxDecoration(
-          color: Colors.grey.withValues(alpha: 0.08),
+          color: AppColors.lightGreen,
           borderRadius: BorderRadius.circular(12),
         ),
 
         child: const Column(
           children: [
-
             Icon(
               Icons.image_not_supported_outlined,
-              color: Colors.grey,
+              color: AppColors.muted,
               size: 45,
             ),
 
@@ -458,10 +413,7 @@ class _ReportDetailPageState
 
             Text(
               'Belum ada foto bukti.',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ],
         ),
@@ -477,11 +429,7 @@ class _ReportDetailPageState
         height: 220,
         fit: BoxFit.cover,
 
-        loadingBuilder: (
-          context,
-          child,
-          loadingProgress,
-        ) {
+        loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) {
             return child;
           }
@@ -489,25 +437,19 @@ class _ReportDetailPageState
           return const SizedBox(
             height: 220,
             child: Center(
-              child: CircularProgressIndicator(),
+              child: CircularProgressIndicator(color: AppColors.primary),
             ),
           );
         },
 
-        errorBuilder: (
-          context,
-          error,
-          stackTrace,
-        ) {
+        errorBuilder: (context, error, stackTrace) {
           return const SizedBox(
             height: 150,
 
             child: Center(
               child: Text(
                 'Foto gagal dimuat.',
-                style: TextStyle(
-                  color: Colors.grey,
-                ),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           );
@@ -518,9 +460,7 @@ class _ReportDetailPageState
 
   // Timeline perkembangan laporan
   Widget _buildTimeline(ReportModel report) {
-
-    final primaryColor =
-        Theme.of(context).colorScheme.primary;
+    final primaryColor = AppColors.primary;
 
     final List<String> tahapan = [
       'menunggu_verifikasi',
@@ -530,12 +470,10 @@ class _ReportDetailPageState
       'selesai',
     ];
 
-    final statusIndex =
-        tahapan.indexOf(report.status);
+    final statusIndex = tahapan.indexOf(report.status);
 
     return Column(
       children: [
-
         // Laporan pertama kali dikirim
         _timelineItem(
           title: 'Laporan Dikirim',
@@ -553,21 +491,18 @@ class _ReportDetailPageState
           _timelineItem(
             title: 'Laporan Ditolak',
             subtitle: 'Laporan tidak disetujui admin.',
-            color: Colors.red,
+            color: Colors.red.shade700,
             icon: Icons.cancel,
             isLast: true,
           )
-
         // Jika laporan tidak ditolak
         else
           ...List.generate(tahapan.length, (index) {
-
             final selesai = index < statusIndex;
 
             final aktif = index == statusIndex;
 
-            final tahapTerakhir =
-                index == tahapan.length - 1;
+            final tahapTerakhir = index == tahapan.length - 1;
 
             final Color warna;
 
@@ -575,22 +510,16 @@ class _ReportDetailPageState
 
             final String keterangan;
 
-            if (selesai ||
-                (aktif && report.status == 'selesai')) {
-
+            if (selesai || (aktif && report.status == 'selesai')) {
               warna = primaryColor;
               ikon = Icons.check_circle;
               keterangan = 'Tahap tercapai';
-
             } else if (aktif) {
-
               warna = _getStatusColor(report.status);
               ikon = _getStatusIcon(report.status);
               keterangan = 'Status saat ini';
-
             } else {
-
-              warna = Colors.grey;
+              warna = AppColors.muted;
               ikon = Icons.radio_button_unchecked;
               keterangan = 'Belum tercapai';
             }
@@ -617,28 +546,21 @@ class _ReportDetailPageState
   }) {
     return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment:
-            CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
 
         children: [
-
           SizedBox(
             width: 30,
 
             child: Column(
               children: [
-
-                Icon(
-                  icon,
-                  color: color,
-                  size: 24,
-                ),
+                Icon(icon, color: color, size: 24),
 
                 if (!isLast)
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: Colors.grey.shade300,
+                      color: AppColors.muted.withValues(alpha: 0.25),
                     ),
                   ),
               ],
@@ -649,16 +571,12 @@ class _ReportDetailPageState
 
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(
-                bottom: 22,
-              ),
+              padding: const EdgeInsets.only(bottom: 22),
 
               child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
 
                 children: [
-
                   Text(
                     title,
 
@@ -675,7 +593,7 @@ class _ReportDetailPageState
                     subtitle,
 
                     style: const TextStyle(
-                      color: Colors.grey,
+                      color: AppColors.muted,
                       fontSize: 12,
                     ),
                   ),

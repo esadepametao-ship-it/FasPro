@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import '../models/report_model.dart';
 import '../services/report_service.dart';
 import '../../profile/services/profile_service.dart';
 import '../../../shared/services/storage_service.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ReportFormPage extends StatefulWidget {
   const ReportFormPage({super.key});
@@ -39,6 +39,10 @@ class _ReportFormPageState extends State<ReportFormPage> {
   String? _selectedRuangan;
 
   static const int _maxPhotoSize = 5 * 1024 * 1024;
+
+  static const Color primaryColor = AppColors.primary;
+  static const Color darkColor = AppColors.primaryDark;
+  static const Color lightColor = AppColors.lightGreen;
 
   final List<String> _kategoriList = [
     'Kelistrikan',
@@ -166,13 +170,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
   List<String> get _gedungList {
     if (_selectedFakultas ==
         'Fakultas Ilmu Komputer dan Teknologi Informasi (Fasilkom-TI)') {
-      return [
-        'Gedung A',
-        'Gedung B',
-        'Gedung C',
-        'Gedung D',
-        'Gedung E',
-      ];
+      return ['Gedung A', 'Gedung B', 'Gedung C', 'Gedung D', 'Gedung E'];
     }
 
     return ['Gedung A', 'Gedung B', 'Gedung C'];
@@ -181,16 +179,11 @@ class _ReportFormPageState extends State<ReportFormPage> {
   Map<String, Map<String, List<String>>> get _lokasiTerpilih {
     if (_selectedFakultas ==
         'Fakultas Ilmu Komputer dan Teknologi Informasi (Fasilkom-TI)') {
-      if (_selectedGedung == 'Gedung C' ||
-          _selectedGedung == 'Gedung D') {
-        return {
-          _selectedGedung!: _lokasiFasilkom[_selectedGedung]!,
-        };
+      if (_selectedGedung == 'Gedung C' || _selectedGedung == 'Gedung D') {
+        return {_selectedGedung!: _lokasiFasilkom[_selectedGedung]!};
       }
 
-      return {
-        _selectedGedung ?? 'Gedung A': _dummyLokasi(),
-      };
+      return {_selectedGedung ?? 'Gedung A': _dummyLokasi()};
     }
 
     return _dummyFakultas();
@@ -290,21 +283,24 @@ class _ReportFormPageState extends State<ReportFormPage> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon ?? Icons.arrow_drop_down),
-        border: OutlineInputBorder(
+        prefixIcon: Icon(icon ?? Icons.arrow_drop_down, color: primaryColor),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: primaryColor, width: 1.5),
         ),
         enabled: enabled,
         filled: !enabled,
-        fillColor: Colors.grey.shade100,
+        fillColor: AppColors.background,
       ),
       items: items.map((item) {
         return DropdownMenuItem<String>(
           value: item,
-          child: Text(
-            item,
-            overflow: TextOverflow.ellipsis,
-          ),
+          child: Text(item, overflow: TextOverflow.ellipsis),
         );
       }).toList(),
       onChanged: enabled ? onChanged : null,
@@ -335,10 +331,16 @@ class _ReportFormPageState extends State<ReportFormPage> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon),
+        prefixIcon: Icon(icon, color: primaryColor),
         alignLabelWithHint: maxLines > 1,
-        border: OutlineInputBorder(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: primaryColor, width: 1.5),
         ),
       ),
       validator: (value) {
@@ -374,15 +376,13 @@ class _ReportFormPageState extends State<ReportFormPage> {
           style: const TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.bold,
+            color: AppColors.ink,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: TextStyle(
-            fontSize: 13,
-            color: Colors.grey.shade600,
-          ),
+          style: const TextStyle(fontSize: 13, color: AppColors.muted),
         ),
       ],
     );
@@ -402,32 +402,30 @@ class _ReportFormPageState extends State<ReportFormPage> {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: AppColors.lightGreen,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.grey.shade300),
           ),
           child: _selectedImage == null
               ? Column(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.add_a_photo_outlined,
                       size: 42,
-                      color: Colors.grey.shade500,
+                      color: primaryColor,
                     ),
                     const SizedBox(height: 10),
                     const Text(
                       'Belum ada foto yang dipilih',
                       style: TextStyle(
                         fontWeight: FontWeight.w500,
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(
+                    const Text(
                       'Format foto dari galeri. Maksimal 5 MB.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                     const SizedBox(height: 14),
                     OutlinedButton.icon(
@@ -435,7 +433,8 @@ class _ReportFormPageState extends State<ReportFormPage> {
                       icon: const Icon(Icons.photo_library_outlined),
                       label: const Text('Pilih Foto'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF198754),
+                        foregroundColor: primaryColor,
+                        side: const BorderSide(color: primaryColor),
                       ),
                     ),
                   ],
@@ -454,7 +453,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
                           return Container(
                             height: 200,
                             alignment: Alignment.center,
-                            color: Colors.grey.shade200,
+                            color: AppColors.background,
                             child: const Text(
                               'Preview foto tidak dapat ditampilkan.',
                             ),
@@ -469,6 +468,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w500,
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -479,14 +479,13 @@ class _ReportFormPageState extends State<ReportFormPage> {
                           return const SizedBox.shrink();
                         }
 
-                        final sizeInMb =
-                            snapshot.data! / (1024 * 1024);
+                        final sizeInMb = snapshot.data! / (1024 * 1024);
 
                         return Text(
                           'Ukuran: ${sizeInMb.toStringAsFixed(2)} MB',
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade600,
+                            color: AppColors.muted,
                           ),
                         );
                       },
@@ -496,24 +495,24 @@ class _ReportFormPageState extends State<ReportFormPage> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed:
-                                _isSubmitting ? null : _pickImage,
+                            onPressed: _isSubmitting ? null : _pickImage,
                             icon: const Icon(Icons.refresh),
                             label: const Text('Ganti Foto'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF198754),
+                              foregroundColor: primaryColor,
+                              side: const BorderSide(color: primaryColor),
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed:
-                                _isSubmitting ? null : _removeImage,
+                            onPressed: _isSubmitting ? null : _removeImage,
                             icon: const Icon(Icons.delete_outline),
                             label: const Text('Hapus Foto'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.red,
+                              side: const BorderSide(color: Colors.red),
                             ),
                           ),
                         ),
@@ -616,19 +615,15 @@ class _ReportFormPageState extends State<ReportFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF198754);
-
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
           'Buat Laporan',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.white),
         ),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        backgroundColor: darkColor,
+        foregroundColor: AppColors.white,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -643,16 +638,12 @@ class _ReportFormPageState extends State<ReportFormPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(0.08),
+                  color: lightColor,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Row(
                   children: [
-                    Icon(
-                      Icons.assignment_add,
-                      size: 40,
-                      color: primaryColor,
-                    ),
+                    Icon(Icons.assignment_add, size: 40, color: primaryColor),
                     SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -663,13 +654,17 @@ class _ReportFormPageState extends State<ReportFormPage> {
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              color: AppColors.ink,
                             ),
                           ),
                           SizedBox(height: 5),
                           Text(
                             'Isi informasi kerusakan dan lokasi '
                             'agar laporan dapat segera ditindaklanjuti.',
-                            style: TextStyle(fontSize: 12),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.muted,
+                            ),
                           ),
                         ],
                       ),
@@ -813,8 +808,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton.icon(
-                  onPressed:
-                      _isSubmitting ? null : _submitReport,
+                  onPressed: _isSubmitting ? null : _submitReport,
                   icon: _isSubmitting
                       ? const SizedBox(
                           width: 20,
@@ -826,9 +820,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
                         )
                       : const Icon(Icons.send),
                   label: Text(
-                    _isSubmitting
-                        ? 'Mengirim Laporan...'
-                        : 'Kirim Laporan',
+                    _isSubmitting ? 'Mengirim Laporan...' : 'Kirim Laporan',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -837,6 +829,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
                     foregroundColor: Colors.white,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
