@@ -4,7 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:faspro/features/auth/services/auth_service.dart';
 import 'package:faspro/features/profile/screens/profile_page.dart';
-
+import 'package:faspro/features/notifications/widgets/notification_badge.dart';
+import 'package:faspro/features/notifications/screens/notification_page.dart';
 import '../models/report.dart';
 import '../services/technician_report_service.dart';
 import '../theme/technician_colors.dart';
@@ -140,17 +141,7 @@ class _TechnicianHomeScreenState
                 ),
                 actions: [
                   if (_page == 0)
-                    IconButton(
-                      tooltip: 'Notifikasi',
-                      onPressed: () => _info(
-                        'Notifikasi',
-                        'Fitur notifikasi belum '
-                            'terintegrasi.',
-                      ),
-                      icon: const Icon(
-                        Icons.notifications_none,
-                      ),
-                    ),
+                    const NotificationBadge(),
                 ],
               ),
 
@@ -1034,12 +1025,15 @@ class _TechnicianHomeScreenState
 
               _accountMenu(
                 Icons.notifications_outlined,
-                'Pengaturan Notifikasi',
-                () => _info(
-                  'Notifikasi',
-                  'Fitur pengaturan notifikasi '
-                      'belum terintegrasi.',
-                ),
+                'Notifikasi',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationPage(),
+                    ),
+                  );
+                },
               ),
 
               const Divider(),
