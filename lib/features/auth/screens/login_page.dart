@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:faspro/core/theme/app_colors.dart';
@@ -121,7 +122,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-
   /// True kalau user menutup jendela pilih akun Google.
   bool _isCancelled(Object e) {
     final m = e.toString().toLowerCase();
@@ -143,7 +143,6 @@ class _LoginPageState extends State<LoginPage> {
       if (mounted) setState(() => _googleLoading = false);
     }
   }
-
 
   Future<void> _resetPassword() async {
     if (_identifier.text.trim().isEmpty) {
@@ -222,7 +221,9 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(_radius),
+    );
 
     return Scaffold(
       body: Container(
@@ -230,7 +231,10 @@ class _LoginPageState extends State<LoginPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFE1F0EB), Color(0xFFF6FAF8)],
+            colors: [
+              AppColors.lightGreen,
+              AppColors.background,
+            ],
           ),
         ),
         child: SafeArea(
@@ -295,7 +299,9 @@ class _LoginPageState extends State<LoginPage> {
                             onPressed: () => setState(() => _obscure = !_obscure),
                           ),
                           validator: (v) =>
-                              (v == null || v.isEmpty) ? 'Kata sandi wajib diisi' : null,
+                              (v == null || v.isEmpty)
+                                  ? 'Kata sandi wajib diisi'
+                                  : null,
                         ),
 
                         Align(
@@ -338,13 +344,19 @@ class _LoginPageState extends State<LoginPage> {
                         const SizedBox(height: 20),
                         Row(
                           children: [
-                            Expanded(child: Divider(color: _teal.withOpacity(0.18))),
+                            Expanded(
+                              child: Divider(color: _teal.withOpacity(0.18)),
+                            ),
                             const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 14),
-                              child: Text('Atau',
-                                  style: TextStyle(fontSize: 12, color: _muted)),
+                              child: Text(
+                                'Atau',
+                                style: TextStyle(fontSize: 12, color: _muted),
+                              ),
                             ),
-                            Expanded(child: Divider(color: _teal.withOpacity(0.18))),
+                            Expanded(
+                              child: Divider(color: _teal.withOpacity(0.18)),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 20),
@@ -356,7 +368,10 @@ class _LoginPageState extends State<LoginPage> {
                             backgroundColor: Colors.white,
                             foregroundColor: _tealDark,
                             minimumSize: const Size.fromHeight(56),
-                            side: BorderSide(color: _teal.withOpacity(0.5), width: 1.2),
+                            side: BorderSide(
+                              color: _teal.withOpacity(0.5),
+                              width: 1.2,
+                            ),
                             shape: shape,
                           ),
                           child: _googleLoading
@@ -387,8 +402,10 @@ class _LoginPageState extends State<LoginPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text('Belum punya akun?',
-                                style: TextStyle(fontSize: 12, color: _muted)),
+                            const Text(
+                              'Belum punya akun?',
+                              style: TextStyle(fontSize: 12, color: _muted),
+                            ),
                             TextButton(
                               onPressed: _busy
                                   ? null
@@ -406,7 +423,9 @@ class _LoginPageState extends State<LoginPage> {
                               child: const Text(
                                 'Daftar',
                                 style: TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w700),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
