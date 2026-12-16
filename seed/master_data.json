@@ -1,0 +1,56 @@
+
+{
+  "kategori": [
+    {
+      "id": "elektrikal",
+      "nama": "Elektrikal",
+      "deskripsi": "Kerusakan instalasi dan peralatan listrik"
+    },
+    {
+      "id": "mekanikal",
+      "nama": "Mekanikal",
+      "deskripsi": "Kerusakan mesin dan peralatan mekanik"
+    },
+    {
+      "id": "jaringan",
+      "nama": "Jaringan",
+      "deskripsi": "Gangguan jaringan dan konektivitas"
+    },
+    {
+      "id": "fasilitas",
+      "nama": "Fasilitas",
+      "deskripsi": "Kerusakan fasilitas gedung dan ruangan"
+    }
+  ],
+  "gedung": [
+    {
+      "id": "gedung_a",
+      "nama": "Gedung A"
+    },
+    {
+      "id": "gedung_b",
+      "nama": "Gedung B"
+    },
+    {
+      "id": "gedung_c",
+      "nama": "Gedung C"
+    }
+  ],
+  "ruangan": [
+    {
+      "id": "ruang_101",
+      "nama": "Ruang 101",
+      "gedungId": "gedung_a"
+    },
+    {
+      "id": "ruang_102",
+      "nama": "Ruang 102",
+      "gedungId": "gedung_a"
+    },
+    {
+      "id": "ruang_201",
+      "nama": "Ruang 201",
+      "gedungId": "gedung_b"
+    }
+  ]
+}

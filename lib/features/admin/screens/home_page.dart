@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:faspro/core/theme/app_colors.dart';
+
 import '../services/admin_service.dart';
+import '../services/master_data_service.dart';
 import '../widgets/statistik_card.dart';
 import 'admin_detail_laporan_page.dart';
 import 'admin_notifications_page.dart';
+import 'master_data_page.dart';
+import '../../activity_logs/screens/admin_activity_log_page.dart';
 
 class AdminHomePage extends StatefulWidget {
   const AdminHomePage({super.key});
@@ -15,22 +19,26 @@ class AdminHomePage extends StatefulWidget {
 
 class _AdminHomePageState extends State<AdminHomePage> {
   final AdminService _service = AdminService();
+  final MasterDataService _masterDataService = MasterDataService();
+
   String _search = '';
   String _filterStatus = 'semua';
   String _sortBy = 'terbaru';
 
-  final _statusList = [
+  bool _importing = false;
+
+  final List<String> _statusList = [
     'semua',
     'menunggu_verifikasi',
     'diverifikasi',
     'ditolak',
     'ditugaskan',
     'dikerjakan',
-    'selesai'
+    'selesai',
   ];
 
-  Color _statusColor(String s) {
-    switch (s) {
+  Color _statusColor(String status) {
+    switch (status) {
       case 'menunggu_verifikasi':
         return const Color(0xFFF59E0B);
       case 'diverifikasi':
@@ -48,24 +56,92 @@ class _AdminHomePageState extends State<AdminHomePage> {
     }
   }
 
-  String _formatTanggal(dynamic ts) {
-    if (ts is Timestamp) {
-      final d = ts.toDate();
-      return '${d.day}/${d.month}/${d.year} '
-          '${d.hour.toString().padLeft(2, '0')}:'
-          '${d.minute.toString().padLeft(2, '0')}';
+  String _formatTanggal(dynamic timestamp) {
+    if (timestamp is Timestamp) {
+      final date = timestamp.toDate();
+      return '${date.day}/${date.month}/${date.year} '
+          '${date.hour.toString().padLeft(2, '0')}:'
+          '${date.minute.toString().padLeft(2, '0')}';
     }
+
+    if (timestamp is DateTime) {
+      return '${timestamp.day}/${timestamp.month}/${timestamp.year} '
+          '${timestamp.hour.toString().padLeft(2, '0')}:'
+          '${timestamp.minute.toString().padLeft(2, '0')}';
+    }
+
     return '-';
   }
 
-  String _formatStatus(String s) {
-    if (s.isEmpty) return '-';
-    return s
+  String _formatStatus(String status) {
+    if (status.isEmpty) return '-';
+
+    return status
         .split('_')
-        .map((w) => w.isEmpty
-            ? ''
-            : w[0].toUpperCase() + w.substring(1).toLowerCase())
+        .map(
+          (word) => word.isEmpty
+              ? ''
+              : word[0].toUpperCase() + word.substring(1).toLowerCase(),
+        )
         .join(' ');
+  }
+
+  // Import master data dari JSON ke Firestore.
+  Future<void> _importMasterData() async {
+    if (_importing) return;
+
+    setState(() => _importing = true);
+
+    try {
+      await _masterDataService.importMasterData();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Master data berhasil diimpor!'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengimpor master data: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _importing = false);
+      }
+    }
+  }
+
+  void _bukaMasterData() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const MasterDataPage(),
+      ),
+    );
+  }
+
+  void _bukaNotifikasi() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AdminNotificationsPage(),
+      ),
+    );
+  }
+
+  void _bukaLogAktivitas() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const AdminActivityLogPage(),
+      ),
+    );
   }
 
   @override
@@ -75,18 +151,39 @@ class _AdminHomePageState extends State<AdminHomePage> {
         backgroundColor: AppColors.primaryDark,
         foregroundColor: AppColors.white,
         elevation: 0,
-        title: const Text('Dashboard Admin',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Dashboard Admin',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
+            tooltip: 'Notifikasi',
             icon: const Icon(Icons.notifications_none),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const AdminNotificationsPage()),
-              );
-            },
+            onPressed: _bukaNotifikasi,
+          ),
+          IconButton(
+            tooltip: 'Master Data',
+            icon: const Icon(Icons.storage),
+            onPressed: _bukaMasterData,
+          ),
+          IconButton(
+            tooltip: 'Import Master Data',
+            icon: _importing
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: AppColors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Icon(Icons.cloud_upload),
+            onPressed: _importing ? null : _importMasterData,
+          ),
+          IconButton(
+            tooltip: 'Log Aktivitas',
+            icon: const Icon(Icons.history),
+            onPressed: _bukaLogAktivitas,
           ),
         ],
       ),
@@ -94,54 +191,77 @@ class _AdminHomePageState extends State<AdminHomePage> {
         stream: _service.getAllLaporan(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
+
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Gagal memuat data laporan: ${snapshot.error}'),
+              ),
+            );
           }
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+
+          if (!snapshot.hasData) {
             return _emptyState('Belum ada laporan masuk.');
           }
 
-          var docs = snapshot.data!.docs.toList();
+          final docs = snapshot.data!.docs;
 
-          int total = docs.length;
-          int menunggu = docs
-              .where((d) =>
-                  (d.data() as Map)['status'] == 'menunggu_verifikasi')
-              .length;
-          int diverifikasi = docs
-              .where((d) => (d.data() as Map)['status'] == 'diverifikasi')
-              .length;
-          int ditolak = docs
-              .where((d) => (d.data() as Map)['status'] == 'ditolak')
-              .length;
+          final total = docs.length;
+          final menunggu = docs.where((document) {
+            final data = document.data() as Map<String, dynamic>;
+            return data['status'] == 'menunggu_verifikasi';
+          }).length;
 
-          var filtered = docs.where((d) {
-            final data = d.data() as Map<String, dynamic>;
-            final judul = (data['judul'] ?? data['title'] ?? '')
-                .toString()
-                .toLowerCase();
+          final diverifikasi = docs.where((document) {
+            final data = document.data() as Map<String, dynamic>;
+            return data['status'] == 'diverifikasi';
+          }).length;
+
+          final ditolak = docs.where((document) {
+            final data = document.data() as Map<String, dynamic>;
+            return data['status'] == 'ditolak';
+          }).length;
+
+          final filtered = docs.where((document) {
+            final data = document.data() as Map<String, dynamic>;
+            final judul =
+                (data['judul'] ?? data['title'] ?? '').toString().toLowerCase();
+
             final matchSearch = judul.contains(_search.toLowerCase());
-            final matchStatus =
-                _filterStatus == 'semua' || data['status'] == _filterStatus;
+            final matchStatus = _filterStatus == 'semua' ||
+                data['status'] == _filterStatus;
+
             return matchSearch && matchStatus;
           }).toList();
 
           filtered.sort((a, b) {
-            final da = a.data() as Map<String, dynamic>;
-            final db = b.data() as Map<String, dynamic>;
+            final dataA = a.data() as Map<String, dynamic>;
+            final dataB = b.data() as Map<String, dynamic>;
+
             if (_sortBy == 'judul') {
-              return (da['judul'] ?? da['title'] ?? '')
-                  .toString()
-                  .compareTo((db['judul'] ?? db['title'] ?? '').toString());
+              final judulA =
+                  (dataA['judul'] ?? dataA['title'] ?? '').toString();
+              final judulB =
+                  (dataB['judul'] ?? dataB['title'] ?? '').toString();
+              return judulA.toLowerCase().compareTo(judulB.toLowerCase());
             }
-            final ta = da['dibuatPada'] as Timestamp? ??
-                da['created_at'] as Timestamp?;
-            final tb = db['dibuatPada'] as Timestamp? ??
-                db['created_at'] as Timestamp?;
-            if (ta == null || tb == null) return 0;
-            return _sortBy == 'terbaru' ? tb.compareTo(ta) : ta.compareTo(tb);
+
+            final waktuA = dataA['dibuatPada'] ?? dataA['created_at'];
+            final waktuB = dataB['dibuatPada'] ?? dataB['created_at'];
+
+            final tanggalA = _asDateTime(waktuA);
+            final tanggalB = _asDateTime(waktuB);
+
+            if (tanggalA == null || tanggalB == null) return 0;
+
+            return _sortBy == 'terbaru'
+                ? tanggalB.compareTo(tanggalA)
+                : tanggalA.compareTo(tanggalB);
           });
 
           return Column(
@@ -159,22 +279,31 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     children: [
                       const CircleAvatar(
                         backgroundColor: AppColors.accent,
-                        child: Icon(Icons.admin_panel_settings,
-                            color: AppColors.white),
+                        child: Icon(
+                          Icons.admin_panel_settings,
+                          color: AppColors.white,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Halo, Admin!',
-                                style: TextStyle(
-                                    color: AppColors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold)),
-                            Text('Kelola laporan kerusakan fasilitas',
-                                style: TextStyle(
-                                    color: Colors.white70, fontSize: 12)),
+                            Text(
+                              'Halo, Admin!',
+                              style: TextStyle(
+                                color: AppColors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              'Kelola laporan kerusakan fasilitas',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -187,59 +316,77 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 child: Row(
                   children: [
                     Expanded(
-                        child: StatistikCard(
-                            title: 'Total',
-                            value: '$total',
-                            color: AppColors.primary,
-                            icon: Icons.list_alt)),
+                      child: StatistikCard(
+                        title: 'Total',
+                        value: '$total',
+                        color: AppColors.primary,
+                        icon: Icons.list_alt,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                        child: StatistikCard(
-                            title: 'Menunggu',
-                            value: '$menunggu',
-                            color: const Color(0xFFF59E0B),
-                            icon: Icons.hourglass_top)),
+                      child: StatistikCard(
+                        title: 'Menunggu',
+                        value: '$menunggu',
+                        color: const Color(0xFFF59E0B),
+                        icon: Icons.hourglass_top,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                        child: StatistikCard(
-                            title: 'Diverifikasi',
-                            value: '$diverifikasi',
-                            color: const Color(0xFF16A34A),
-                            icon: Icons.verified)),
+                      child: StatistikCard(
+                        title: 'Diverifikasi',
+                        value: '$diverifikasi',
+                        color: const Color(0xFF16A34A),
+                        icon: Icons.verified,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                        child: StatistikCard(
-                            title: 'Ditolak',
-                            value: '$ditolak',
-                            color: const Color(0xFFDC2626),
-                            icon: Icons.cancel)),
+                      child: StatistikCard(
+                        title: 'Ditolak',
+                        value: '$ditolak',
+                        color: const Color(0xFFDC2626),
+                        icon: Icons.cancel,
+                      ),
+                    ),
                   ],
                 ),
               ),
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: TextField(
                   decoration: InputDecoration(
                     hintText: 'Cari judul laporan...',
                     hintStyle: const TextStyle(color: AppColors.muted),
-                    prefixIcon:
-                        const Icon(Icons.search, color: AppColors.primary),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppColors.primary,
+                    ),
                     filled: true,
                     fillColor: AppColors.white,
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 0),
+                      horizontal: 12,
+                      vertical: 0,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  onChanged: (v) => setState(() => _search = v),
+                  onChanged: (value) {
+                    setState(() => _search = value);
+                  },
                 ),
               ),
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -253,18 +400,30 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           child: DropdownButton<String>(
                             value: _filterStatus,
                             isExpanded: true,
-                            icon: const Icon(Icons.filter_list,
-                                size: 18, color: AppColors.primary),
+                            icon: const Icon(
+                              Icons.filter_list,
+                              size: 18,
+                              color: AppColors.primary,
+                            ),
                             items: _statusList
-                                .map((s) => DropdownMenuItem(
-                                    value: s,
-                                    child: Text(_formatStatus(s),
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            color: AppColors.ink))))
+                                .map(
+                                  (status) => DropdownMenuItem(
+                                    value: status,
+                                    child: Text(
+                                      _formatStatus(status),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                  ),
+                                )
                                 .toList(),
-                            onChanged: (v) =>
-                                setState(() => _filterStatus = v!),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _filterStatus = value);
+                              }
+                            },
                           ),
                         ),
                       ),
@@ -281,23 +440,39 @@ class _AdminHomePageState extends State<AdminHomePage> {
                           child: DropdownButton<String>(
                             value: _sortBy,
                             isExpanded: true,
-                            icon: const Icon(Icons.sort,
-                                size: 18, color: AppColors.primary),
+                            icon: const Icon(
+                              Icons.sort,
+                              size: 18,
+                              color: AppColors.primary,
+                            ),
                             items: const [
                               DropdownMenuItem(
-                                  value: 'terbaru',
-                                  child: Text('Terbaru',
-                                      style: TextStyle(fontSize: 13))),
+                                value: 'terbaru',
+                                child: Text(
+                                  'Terbaru',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ),
                               DropdownMenuItem(
-                                  value: 'terlama',
-                                  child: Text('Terlama',
-                                      style: TextStyle(fontSize: 13))),
+                                value: 'terlama',
+                                child: Text(
+                                  'Terlama',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ),
                               DropdownMenuItem(
-                                  value: 'judul',
-                                  child: Text('Judul A-Z',
-                                      style: TextStyle(fontSize: 13))),
+                                value: 'judul',
+                                child: Text(
+                                  'Judul A-Z',
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ),
                             ],
-                            onChanged: (v) => setState(() => _sortBy = v!),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _sortBy = value);
+                              }
+                            },
                           ),
                         ),
                       ),
@@ -311,19 +486,27 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     ? _emptyState('Tidak ada laporan yang cocok.')
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 4),
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
                         itemCount: filtered.length,
-                        itemBuilder: (context, i) {
-                          final doc = filtered[i];
-                          final data = doc.data() as Map<String, dynamic>;
-                          final status = data['status'] ?? 'unknown';
+                        itemBuilder: (context, index) {
+                          final document = filtered[index];
+                          final data =
+                              document.data() as Map<String, dynamic>;
+
+                          final status =
+                              (data['status'] ?? 'unknown').toString();
                           final judul =
-                              data['judul'] ?? data['title'] ?? 'Tanpa Judul';
+                              (data['judul'] ?? data['title'] ?? 'Tanpa Judul')
+                                  .toString();
                           final gedung =
-                              data['gedung'] ?? data['lokasi'] ?? '-';
-                          final ruangan = data['ruangan'] ?? '-';
+                              (data['gedung'] ?? data['lokasi'] ?? '-')
+                                  .toString();
+                          final ruangan = (data['ruangan'] ?? '-').toString();
                           final waktu = _formatTanggal(
-                              data['dibuatPada'] ?? data['created_at']);
+                            data['dibuatPada'] ?? data['created_at'],
+                          );
 
                           return Container(
                             margin: const EdgeInsets.only(bottom: 10),
@@ -340,52 +523,74 @@ class _AdminHomePageState extends State<AdminHomePage> {
                             ),
                             child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
                               leading: CircleAvatar(
                                 backgroundColor:
                                     _statusColor(status).withOpacity(0.15),
-                                child: Icon(Icons.report_problem,
-                                    color: _statusColor(status), size: 20),
+                                child: Icon(
+                                  Icons.report_problem,
+                                  color: _statusColor(status),
+                                  size: 20,
+                                ),
                               ),
-                              title: Text(judul,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: AppColors.ink)),
+                              title: Text(
+                                judul,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  color: AppColors.ink,
+                                ),
+                              ),
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const SizedBox(height: 4),
                                   Row(
                                     children: [
-                                      const Icon(Icons.location_on_outlined,
-                                          size: 14, color: AppColors.muted),
+                                      const Icon(
+                                        Icons.location_on_outlined,
+                                        size: 14,
+                                        color: AppColors.muted,
+                                      ),
                                       const SizedBox(width: 4),
                                       Flexible(
-                                        child: Text('$gedung • $ruangan',
-                                            style: const TextStyle(
-                                                fontSize: 12,
-                                                color: AppColors.muted)),
+                                        child: Text(
+                                          '$gedung • $ruangan',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.muted,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
                                   Row(
                                     children: [
-                                      const Icon(Icons.access_time,
-                                          size: 14, color: AppColors.muted),
+                                      const Icon(
+                                        Icons.access_time,
+                                        size: 14,
+                                        color: AppColors.muted,
+                                      ),
                                       const SizedBox(width: 4),
-                                      Text(waktu,
-                                          style: const TextStyle(
-                                              fontSize: 11,
-                                              color: AppColors.muted)),
+                                      Text(
+                                        waktu,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.muted,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ],
                               ),
                               trailing: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 5),
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
                                 decoration: BoxDecoration(
                                   color:
                                       _statusColor(status).withOpacity(0.15),
@@ -394,9 +599,10 @@ class _AdminHomePageState extends State<AdminHomePage> {
                                 child: Text(
                                   _formatStatus(status),
                                   style: TextStyle(
-                                      color: _statusColor(status),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold),
+                                    color: _statusColor(status),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                               onTap: () {
@@ -404,7 +610,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => AdminDetailLaporanPage(
-                                        laporanId: doc.id),
+                                      laporanId: document.id,
+                                    ),
                                   ),
                                 );
                               },
@@ -420,16 +627,30 @@ class _AdminHomePageState extends State<AdminHomePage> {
     );
   }
 
+  DateTime? _asDateTime(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
+
   Widget _emptyState(String text) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.inbox_outlined,
-              size: 64, color: AppColors.muted),
+          const Icon(
+            Icons.inbox_outlined,
+            size: 64,
+            color: AppColors.muted,
+          ),
           const SizedBox(height: 12),
-          Text(text,
-              style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+          Text(
+            text,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 14,
+            ),
+          ),
         ],
       ),
     );

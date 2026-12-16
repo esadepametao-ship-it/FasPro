@@ -1,33 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:faspro/core/theme/app_colors.dart';
+
 import '../services/admin_service.dart';
+import '../services/technician_replacement_service.dart';
 
 class AdminDetailLaporanPage extends StatefulWidget {
   final String laporanId;
-  const AdminDetailLaporanPage({super.key, required this.laporanId});
+
+  const AdminDetailLaporanPage({
+    super.key,
+    required this.laporanId,
+  });
 
   @override
-  State<AdminDetailLaporanPage> createState() => _AdminDetailLaporanPageState();
+  State<AdminDetailLaporanPage> createState() =>
+      _AdminDetailLaporanPageState();
 }
 
 class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
   final AdminService _service = AdminService();
-  bool _loading = false;
+  final TechnicianReplacementService _replacementService =
+      TechnicianReplacementService();
 
-  // Format status biar huruf awal kapital & rapi
-  String _formatStatus(String s) {
-    if (s.isEmpty) return '-';
-    return s
+  bool _loading = false;
+  late Future<DocumentSnapshot> _laporanFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _laporanFuture = _loadLaporan();
+  }
+
+  Future<DocumentSnapshot> _loadLaporan() {
+    return FirebaseFirestore.instance
+        .collection('reports')
+        .doc(widget.laporanId)
+        .get();
+  }
+
+  String _formatStatus(String status) {
+    if (status.isEmpty) return '-';
+
+    return status
         .split('_')
-        .map((w) => w.isEmpty
-            ? ''
-            : w[0].toUpperCase() + w.substring(1).toLowerCase())
+        .map(
+          (word) => word.isEmpty
+              ? ''
+              : word[0].toUpperCase() + word.substring(1).toLowerCase(),
+        )
         .join(' ');
   }
 
-  Color _statusColor(String s) {
-    switch (s) {
+  Color _statusColor(String status) {
+    switch (status) {
       case 'menunggu_verifikasi':
         return const Color(0xFFF59E0B);
       case 'diverifikasi':
@@ -47,101 +73,260 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
 
   Future<void> _verifikasi() async {
     setState(() => _loading = true);
-    await _service.verifikasiLaporan(widget.laporanId);
-    setState(() => _loading = false);
-    if (mounted) {
+
+    try {
+      await _service.verifikasiLaporan(widget.laporanId);
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Laporan diverifikasi')));
+        const SnackBar(content: Text('Laporan berhasil diverifikasi.')),
+      );
       Navigator.pop(context);
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   Future<void> _tolak() async {
-    final ctrl = TextEditingController();
+    final controller = TextEditingController();
+
     final alasan = await showDialog<String>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
         title: const Text('Tolak Laporan'),
         content: TextField(
-          controller: ctrl,
+          controller: controller,
           decoration: const InputDecoration(
-              labelText: 'Alasan penolakan', border: OutlineInputBorder()),
+            labelText: 'Alasan penolakan',
+            border: OutlineInputBorder(),
+          ),
           maxLines: 3,
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626)),
-            onPressed: () => Navigator.pop(context, ctrl.text.trim()),
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
             child: const Text('Tolak'),
           ),
         ],
       ),
     );
+
+    controller.dispose();
+
     if (alasan == null || alasan.isEmpty) return;
+
     setState(() => _loading = true);
-    await _service.tolakLaporan(widget.laporanId, alasan);
-    setState(() => _loading = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Laporan ditolak')));
+
+    try {
+      await _service.tolakLaporan(widget.laporanId, alasan);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Laporan berhasil ditolak.')),
+      );
       Navigator.pop(context);
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
+  // Penugasan teknisi pertama kali.
   Future<void> _tugaskan() async {
-    final teknisiList = await _service.getDaftarTeknisi();
-    if (!mounted) return;
-    if (teknisiList.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Belum ada teknisi')));
-      return;
-    }
-    final chosen = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => SimpleDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Pilih Teknisi'),
-        children: teknisiList.map((t) {
-          return SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, t),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    backgroundColor: AppColors.lightGreen,
-                    child: Icon(Icons.engineering,
-                        color: AppColors.primary),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                        '${t['nama'] ?? t['name'] ?? t['email'] ?? t['id']}',
-                        style: const TextStyle(color: AppColors.ink)),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-    );
-    if (chosen == null) return;
     setState(() => _loading = true);
-    await _service.tugaskanTeknisi(widget.laporanId, chosen['id']);
-    setState(() => _loading = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Teknisi ditugaskan')));
+
+    try {
+      final teknisiList = await _service.getDaftarTeknisi();
+
+      if (!mounted) return;
+
+      if (teknisiList.isEmpty) {
+        _showMessage('Belum ada teknisi yang tersedia.');
+        return;
+      }
+
+      final chosen = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Pilih Teknisi'),
+          children: teknisiList.map<Widget>((teknisi) {
+            final nama = teknisi['nama'] ??
+                teknisi['name'] ??
+                teknisi['email'] ??
+                teknisi['id'] ??
+                'Teknisi';
+
+            return SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, teknisi),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: AppColors.lightGreen,
+                      child: Icon(
+                        Icons.engineering,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        nama.toString(),
+                        style: const TextStyle(color: AppColors.ink),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
+
+      if (chosen == null) return;
+
+      final teknisiId = chosen['id']?.toString() ?? '';
+      if (teknisiId.isEmpty) {
+        _showMessage('ID teknisi tidak ditemukan.');
+        return;
+      }
+
+      await _service.tugaskanTeknisi(widget.laporanId, teknisiId);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Teknisi berhasil ditugaskan.')),
+      );
       Navigator.pop(context);
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
+  }
+
+  // Mengganti teknisi yang sudah ditugaskan.
+  Future<void> _gantiTeknisi(String teknisiLamaId) async {
+    setState(() => _loading = true);
+
+    try {
+      final teknisiList = await _replacementService.getDaftarTeknisi();
+
+      if (!mounted) return;
+
+      final teknisiTersedia = teknisiList
+          .where((teknisi) => teknisi['id']?.toString() != teknisiLamaId)
+          .toList();
+
+      if (teknisiTersedia.isEmpty) {
+        _showMessage('Tidak ada teknisi pengganti yang tersedia.');
+        return;
+      }
+
+      final chosen = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Pilih Teknisi Pengganti'),
+          children: teknisiTersedia.map<Widget>((teknisi) {
+            final nama = teknisi['nama'] ??
+                teknisi['name'] ??
+                teknisi['email'] ??
+                teknisi['id'] ??
+                'Teknisi';
+
+            return SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, teknisi),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.engineering,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(nama.toString())),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      );
+
+      if (chosen == null) return;
+
+      final teknisiBaruId = chosen['id']?.toString() ?? '';
+      if (teknisiBaruId.isEmpty) {
+        _showMessage('ID teknisi pengganti tidak ditemukan.');
+        return;
+      }
+
+      await _replacementService.gantiTeknisi(
+        laporanId: widget.laporanId,
+        teknisiBaruId: teknisiBaruId,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _laporanFuture = _loadLaporan();
+      });
+      _showMessage('Teknisi berhasil diganti.');
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Terjadi kesalahan: $error')),
+    );
   }
 
   @override
@@ -151,30 +336,50 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
         backgroundColor: AppColors.primaryDark,
         foregroundColor: AppColors.white,
         elevation: 0,
-        title: const Text('Detail Laporan',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Detail Laporan',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       body: FutureBuilder<DocumentSnapshot>(
-        future: FirebaseFirestore.instance
-            .collection('reports')
-            .doc(widget.laporanId)
-            .get(),
+        future: _laporanFuture,
         builder: (context, snapshot) {
-          if (!snapshot.hasData) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          final data = snapshot.data!.data() as Map<String, dynamic>?;
-          if (data == null) {
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Gagal memuat detail laporan: ${snapshot.error}'),
+              ),
+            );
+          }
+
+          if (!snapshot.hasData || !snapshot.data!.exists) {
             return const Center(child: Text('Data tidak ditemukan'));
           }
 
-          final status = data['status'] ?? '-';
-          final judul = data['judul'] ?? data['title'] ?? '-';
-          final deskripsi = data['deskripsi'] ?? data['description'] ?? '-';
-          final kategori = data['kategori'] ?? data['category'] ?? '-';
-          final gedung = data['gedung'] ?? data['lokasi'] ?? '-';
-          final ruangan = data['ruangan'] ?? '-';
-          final alasan = data['alasanPenolakan'] ?? data['alasan_penolakan'];
+          final rawData = snapshot.data!.data();
+          if (rawData is! Map<String, dynamic>) {
+            return const Center(child: Text('Format data laporan tidak valid'));
+          }
+
+          final data = rawData;
+          final status = (data['status'] ?? '-').toString();
+          final judul =
+              (data['judul'] ?? data['title'] ?? '-').toString();
+          final deskripsi =
+              (data['deskripsi'] ?? data['description'] ?? '-').toString();
+          final kategori =
+              (data['kategori'] ?? data['category'] ?? '-').toString();
+          final gedung =
+              (data['gedung'] ?? data['lokasi'] ?? '-').toString();
+          final ruangan = (data['ruangan'] ?? '-').toString();
+          final teknisiId = data['teknisiId']?.toString() ?? '';
+          final alasan =
+              data['alasanPenolakan'] ?? data['alasan_penolakan'];
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -182,27 +387,33 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: _statusColor(status).withOpacity(0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(_formatStatus(status),
-                      style: TextStyle(
-                          color: _statusColor(status),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12)),
+                  child: Text(
+                    _formatStatus(status),
+                    style: TextStyle(
+                      color: _statusColor(status),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
-
-                Text(judul,
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.ink)),
+                Text(
+                  judul,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.ink,
+                  ),
+                ),
                 const SizedBox(height: 16),
-
                 _infoCard(
                   icon: Icons.description_outlined,
                   label: 'Deskripsi',
@@ -223,36 +434,49 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
                   label: 'Ruangan',
                   value: ruangan,
                 ),
-
-                if (alasan != null && alasan.toString().isNotEmpty) ...[
+                if (teknisiId.isNotEmpty)
+                  _infoCard(
+                    icon: Icons.engineering_outlined,
+                    label: 'ID Teknisi yang Bertugas',
+                    value: teknisiId,
+                  ),
+                if (alasan != null && alasan.toString().trim().isNotEmpty) ...[
                   const SizedBox(height: 8),
                   Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: const Color(0xFFDC2626).withOpacity(0.08),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                          color: const Color(0xFFDC2626).withOpacity(0.3)),
+                        color: const Color(0xFFDC2626).withOpacity(0.3),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.warning_amber_rounded,
-                            color: Color(0xFFDC2626)),
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Color(0xFFDC2626),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Alasan Penolakan',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFFDC2626),
-                                      fontSize: 12)),
+                              const Text(
+                                'Alasan Penolakan',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFDC2626),
+                                  fontSize: 12,
+                                ),
+                              ),
                               const SizedBox(height: 4),
-                              Text('$alasan',
-                                  style:
-                                      const TextStyle(color: AppColors.ink)),
+                              Text(
+                                alasan.toString(),
+                                style: const TextStyle(color: AppColors.ink),
+                              ),
                             ],
                           ),
                         ),
@@ -260,9 +484,7 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
                     ),
                   ),
                 ],
-
                 const SizedBox(height: 24),
-
                 if (status == 'menunggu_verifikasi') ...[
                   Row(
                     children: [
@@ -271,10 +493,10 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF16A34A),
                             foregroundColor: AppColors.white,
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           onPressed: _loading ? null : _verifikasi,
                           icon: const Icon(Icons.check_circle, size: 18),
@@ -287,11 +509,12 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFFDC2626),
                             side: const BorderSide(
-                                color: Color(0xFFDC2626)),
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 14),
+                              color: Color(0xFFDC2626),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           onPressed: _loading ? null : _tolak,
                           icon: const Icon(Icons.cancel, size: 18),
@@ -309,7 +532,8 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
                         foregroundColor: AppColors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       onPressed: _loading ? null : _tugaskan,
                       icon: const Icon(Icons.engineering, size: 18),
@@ -317,7 +541,27 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
                     ),
                   ),
                 ],
-
+                if (teknisiId.isNotEmpty &&
+                    (status == 'ditugaskan' || status == 'dikerjakan')) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: AppColors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: _loading
+                          ? null
+                          : () => _gantiTeknisi(teknisiId),
+                      icon: const Icon(Icons.swap_horiz),
+                      label: const Text('Ganti Teknisi'),
+                    ),
+                  ),
+                ],
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.all(16),
@@ -337,6 +581,7 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
     required String value,
   }) {
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -359,15 +604,22 @@ class _AdminDetailLaporanPageState extends State<AdminDetailLaporanPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.muted)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.muted,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(value,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.ink)),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.ink,
+                  ),
+                ),
               ],
             ),
           ),
