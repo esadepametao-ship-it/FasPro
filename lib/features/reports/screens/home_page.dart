@@ -10,6 +10,7 @@ import '../models/report_model.dart';
 import 'report_form_page.dart';
 import 'report_detail_page.dart';
 import '../../report_history/screens/report_history_page.dart';
+import '../../notifications/widgets/notification_badge.dart';
 
 class ReporterHomePage extends StatelessWidget {
   const ReporterHomePage({super.key});
@@ -51,17 +52,10 @@ class ReporterHomePage extends StatelessWidget {
             ),
             tooltip: 'Profil',
           ),
+// ICON NOTIFIKASI
 
-          // ICON NOTIFIKASI
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.black87,
-            ),
-            tooltip: 'Notifikasi',
-          ),
-
+const NotificationBadge(),
+      
           // ICON LOGOUT
           IconButton(
             onPressed: () async {
