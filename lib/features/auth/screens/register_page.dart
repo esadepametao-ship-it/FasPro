@@ -83,6 +83,7 @@ class _RegisterPageState extends State<RegisterPage> {
           return error.message ?? 'Terjadi kesalahan saat mendaftar.';
       }
     }
+
     return error.toString().replaceFirst('Exception: ', '');
   }
 
@@ -337,8 +338,8 @@ class _RegisterPageState extends State<RegisterPage> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFFE1F0EB),
-                Color(0xFFF6FAF8),
+                AppColors.lightGreen,
+                AppColors.background,
               ],
             ),
           ),

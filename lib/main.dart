@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
-import 'features/auth/screens/auth_gate.dart';
+import 'package:faspro/features/splash/screens/splash_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -23,7 +23,7 @@ return MaterialApp(
   debugShowCheckedModeBanner: false,
   title: 'FasPro',
   theme: AppTheme.light,
-  home: const AuthGate(),
+  home: const SplashPage(),
 );
   }
 }
