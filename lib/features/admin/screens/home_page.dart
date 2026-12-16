@@ -5,6 +5,7 @@ import '../services/admin_service.dart';
 import '../widgets/statistik_card.dart';
 import 'admin_detail_laporan_page.dart';
 import 'package:faspro/features/auth/services/auth_service.dart';
+import 'admin_notifications_page.dart';
 
 class AdminHomePage extends StatefulWidget {
   const AdminHomePage({super.key});
@@ -59,13 +60,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
   }
 
   String _formatStatus(String s) {
-  if (s.isEmpty) return '-';
-  return s
-      .split('_')
-      .map((w) => w.isEmpty
-          ? ''
-          : w[0].toUpperCase() + w.substring(1).toLowerCase())
-      .join(' ');
+    if (s.isEmpty) return '-';
+    return s
+        .split('_')
+        .map((w) => w.isEmpty
+            ? ''
+            : w[0].toUpperCase() + w.substring(1).toLowerCase())
+        .join(' ');
   }
 
   @override
@@ -80,13 +81,19 @@ class _AdminHomePageState extends State<AdminHomePage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const AdminNotificationsPage()),
+              );
+            },
           ),
           IconButton(
-          icon: const Icon(Icons.logout),
-          onPressed: () async {
-            final confirm = await showDialog<bool>(
-              context: context,
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
                 builder: (_) => AlertDialog(
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
@@ -278,13 +285,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
                             icon: const Icon(Icons.filter_list,
                                 size: 18, color: AppColors.primary),
                             items: _statusList
-                              .map((s) => DropdownMenuItem(
-                                  value: s,
-                                  child: Text(_formatStatus(s),
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          color: AppColors.ink))))
-                              .toList(),
+                                .map((s) => DropdownMenuItem(
+                                    value: s,
+                                    child: Text(_formatStatus(s),
+                                        style: const TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.ink))))
+                                .toList(),
                             onChanged: (v) =>
                                 setState(() => _filterStatus = v!),
                           ),

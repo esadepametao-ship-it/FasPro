@@ -1,0 +1,6 @@
+* [32mfeature/admin               [m 7a5a046 [[34mremotes/origin/feature/admin[m] Merge remote-tracking branch 'origin/feature/history-notification' into fitur-admin
+  feature/auth-profile        [m 56cb67e [[34morigin/feature/auth-profile[m] feat: update login Google sign-in and registration
+  feature/history-notification[m 526914e [[34morigin/feature/history-notification[m] Update generated plugin registrants
+  fix/setup-firebase          [m e84680f [[34morigin/fix/setup-firebase[m] Setup Firebase and fix Android Gradle wrapper
+  main                        [m 9dec6b4 [[34morigin/main[m] Update README.md
+  origin/feature/admin        [m 9dec6b4 [[34morigin/origin/feature/admin[m: gone] Update README.md
