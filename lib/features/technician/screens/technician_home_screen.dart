@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:faspro/features/auth/services/auth_service.dart';
+import 'package:faspro/features/profile/screens/profile_page.dart';
 
 import '../models/report.dart';
 import '../services/technician_report_service.dart';
@@ -1016,15 +1018,17 @@ class _TechnicianHomeScreenState
           Column(
             children: [
               _accountMenu(
-                Icons.edit_outlined,
-                'Edit Profil',
-                () => _info(
+                  Icons.edit_outlined,
                   'Edit Profil',
-                  'Fitur edit profil akan '
-                      'menggunakan modul profil '
-                      'bersama.',
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProfilePage(),
+                      ),
+                    );
+                  },
                 ),
-              ),
 
               const Divider(),
 
@@ -1198,7 +1202,7 @@ class _TechnicianHomeScreenState
     if (confirmed != true || !mounted) return;
 
     try {
-      await FirebaseAuth.instance.signOut();
+      await AuthService().logout();
     } catch (e) {
       if (mounted) {
         _info('Gagal Keluar', '$e');
