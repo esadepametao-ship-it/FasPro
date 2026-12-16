@@ -9,6 +9,7 @@ import 'package:faspro/features/auth/services/auth_service.dart';
 import 'package:faspro/features/reports/screens/home_page.dart';
 import 'package:faspro/features/admin/screens/home_page.dart';
 import 'package:faspro/features/technician/screens/home_page.dart';
+import 'package:faspro/features/admin/screens/admin_main_page.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -99,7 +100,7 @@ class _RoleRouter extends StatelessWidget {
 
         switch (role) {
           case 'admin':
-            return const AdminHomePage();
+            return const AdminMainPage();
 
           case 'teknisi':
             return const TechnicianHomePage();
