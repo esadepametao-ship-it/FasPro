@@ -123,7 +123,9 @@ class _TechnicianHomeScreenState
               backgroundColor:
                   TechnicianColors.background,
 
-              appBar: AppBar(
+              appBar: _page == 3
+    ? null
+    : AppBar(
                 backgroundColor:
                     TechnicianColors.primary,
                 foregroundColor: Colors.white,
@@ -146,11 +148,7 @@ class _TechnicianHomeScreenState
               ),
 
               body: _page == 3
-                  ? _account(
-                      name,
-                      data,
-                      profile.hasError,
-                    )
+                  ? const ProfilePage()
                   : snapshot.hasError
                       ? Center(
                           child: Padding(

@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:faspro/core/theme/app_colors.dart';
+
 import 'home_page.dart';
 import 'kelola_teknisi_page.dart';
-import 'admin_profile_page.dart';
+import 'package:faspro/features/profile/screens/profile_page.dart';
 
 class AdminMainPage extends StatefulWidget {
   const AdminMainPage({super.key});
@@ -14,10 +16,10 @@ class AdminMainPage extends StatefulWidget {
 class _AdminMainPageState extends State<AdminMainPage> {
   int _index = 0;
 
-  final _pages = const [
+  late final List<Widget> _pages = const [
     AdminHomePage(),
     KelolaTeknisiPage(),
-    AdminProfilePage(),
+    ProfilePage(),
   ];
 
   @override
@@ -29,25 +31,36 @@ class _AdminMainPageState extends State<AdminMainPage> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          setState(() => _index = i);
+        },
         backgroundColor: AppColors.white,
-        indicatorColor: AppColors.lightGreen,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        indicatorColor: const Color(0xFFDBEAFE),
+        labelBehavior:
+            NavigationDestinationLabelBehavior.alwaysShow,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: AppColors.primary),
+            selectedIcon: Icon(
+              Icons.home,
+              color: Color(0xFF2563EB),
+            ),
             label: 'Beranda',
           ),
           NavigationDestination(
             icon: Icon(Icons.engineering_outlined),
-            selectedIcon:
-                Icon(Icons.engineering, color: AppColors.primary),
+            selectedIcon: Icon(
+              Icons.engineering,
+              color: Color(0xFF2563EB),
+            ),
             label: 'Teknisi',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person, color: AppColors.primary),
+            selectedIcon: Icon(
+              Icons.person,
+              color: Color(0xFF2563EB),
+            ),
             label: 'Akun',
           ),
         ],
