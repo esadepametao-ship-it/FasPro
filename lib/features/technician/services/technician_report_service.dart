@@ -127,9 +127,19 @@ class TechnicianReportService {
     required List<String> fotoHasilUrls,
     required String catatan,
   }) async {
-    if (catatan.trim().isEmpty) {
-      throw Exception('Catatan hasil perbaikan wajib diisi.');
-    }
+    
+if (catatan.trim().isEmpty) {
+  throw Exception(
+    'Catatan hasil perbaikan wajib diisi.',
+  );
+}
+
+if (fotoHasilUrls.isEmpty) {
+  throw Exception(
+    'Foto hasil perbaikan wajib ditambahkan.',
+  );
+}
+
 
     final ref = _reports.doc(id);
 
@@ -152,7 +162,10 @@ class TechnicianReportService {
         throw Exception('Laporan belum dalam pengerjaan.');
       }
 
-      pelaporId = data['pelaporId'] ?? '';
+      pelaporId =
+        data['uidPelapor'] ??
+        data['pelaporId'] ??
+        '';
       judul = data['judul'] ?? '';
 
       tx.update(ref, {

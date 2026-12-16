@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class TechnicianReport {
@@ -5,7 +6,9 @@ class TechnicianReport {
   final String judul;
   final String deskripsi;
   final String kategori;
+  final String fakultas;
   final String gedung;
+  final String lantai;
   final String ruangan;
   final String status;
   final String pelaporId;
@@ -23,7 +26,9 @@ class TechnicianReport {
     required this.judul,
     required this.deskripsi,
     required this.kategori,
+    this.fakultas = '',
     required this.gedung,
+    this.lantai = '',
     required this.ruangan,
     required this.status,
     required this.pelaporId,
@@ -37,27 +42,75 @@ class TechnicianReport {
     this.selesaiPada,
   });
 
-  factory TechnicianReport.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  factory TechnicianReport.fromDoc(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
     final d = doc.data() ?? {};
-    DateTime? ts(dynamic v) => v is Timestamp ? v.toDate() : null;
-    List<String> list(dynamic v) =>
-        v is List ? v.map((e) => e.toString()).toList() : <String>[];
+
+    String text(dynamic value) =>
+        value is String ? value : '';
+
+    String? optionalText(dynamic value) =>
+        value is String && value.trim().isNotEmpty
+            ? value
+            : null;
+
+    DateTime? ts(dynamic value) =>
+        value is Timestamp ? value.toDate() : null;
+
+    List<String> photos(dynamic value) {
+      if (value is String &&
+          value.trim().isNotEmpty) {
+        return [value.trim()];
+      }
+
+      if (value is List) {
+        return value
+            .whereType<String>()
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+
+      return <String>[];
+    }
+
+    final damagePhotos = <String>{
+      ...photos(d['fotoUrl']),
+      ...photos(d['fotoUrls']),
+    }.toList();
 
     return TechnicianReport(
       id: doc.id,
-      judul: d['judul'] ?? '',
-      deskripsi: d['deskripsi'] ?? '',
-      kategori: d['kategori'] ?? '',
-      gedung: d['gedung'] ?? '',
-      ruangan: d['ruangan'] ?? '',
-      status: d['status'] ?? '',
-      pelaporId: d['pelaporId'] ?? '',
-      pelaporNama: d['pelaporNama'],
-      teknisiId: d['teknisiId'],
-      fotoUrls: list(d['fotoUrls']),
-      fotoHasilUrls: list(d['fotoHasilUrls']),
-      catatanTeknisi: d['catatanTeknisi'],
-      dibuatPada: ts(d['dibuatPada']),
+      judul: text(d['judul']),
+      deskripsi: text(d['deskripsi']),
+      kategori: text(d['kategori']),
+      fakultas: text(d['fakultas']),
+      gedung: text(d['gedung']),
+      lantai: text(d['lantai']),
+      ruangan: text(d['ruangan']),
+      status: text(d['status']),
+
+      pelaporId:
+          optionalText(d['uidPelapor']) ??
+          text(d['pelaporId']),
+
+      pelaporNama:
+          optionalText(d['namaPelapor']) ??
+          optionalText(d['pelaporNama']),
+
+      teknisiId: optionalText(d['teknisiId']),
+
+      fotoUrls: damagePhotos,
+      fotoHasilUrls: photos(d['fotoHasilUrls']),
+
+      catatanTeknisi:
+          optionalText(d['catatanTeknisi']),
+
+      dibuatPada:
+          ts(d['createdAt']) ??
+          ts(d['dibuatPada']),
+
       dimulaiPada: ts(d['dimulaiPada']),
       selesaiPada: ts(d['selesaiPada']),
     );

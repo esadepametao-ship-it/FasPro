@@ -1,5 +1,7 @@
-
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../services/photo_uploader.dart';
 import '../theme/technician_colors.dart';
 import '../models/report.dart';
 import '../services/technician_report_service.dart';
@@ -22,6 +24,9 @@ class _TaskDetailScreenState
     extends State<TaskDetailScreen> {
   final _service = TechnicianReportService();
   final _noteController = TextEditingController();
+  final _photoUploader = PhotoUploader();
+  final _selectedPhotos = <({XFile file, Uint8List bytes})>[];
+  final _uploadedUrls = <XFile, String>{};
 
   late String _status;
   bool _busy = false;
@@ -64,6 +69,7 @@ class _TaskDetailScreenState
   // ==========================================
 
   Future<void> _startWork() async {
+    if (_busy || _status != 'ditugaskan') return;
     final confirmed = await _confirm(
       title: 'Mulai pengerjaan?',
       message:
@@ -81,34 +87,58 @@ class _TaskDetailScreenState
     );
   }
 
+  Future<void> _pickRepairPhoto(ImageSource source) async {
+    if (_busy || _status != 'dikerjakan') return;
+    setState(() => _busy = true);
+    try {
+      final photo = await _photoUploader.pickPhoto(source);
+      if (photo == null || !mounted) return;
+      final bytes = await photo.readAsBytes();
+      if (!mounted) return;
+      setState(() => _selectedPhotos.add((file: photo, bytes: bytes)));
+    } catch (e) {
+      if (mounted) _toast('Gagal memilih foto: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _finishWork() async {
-    if (_noteController.text.trim().isEmpty) {
-      _toast(
-        'Catatan hasil perbaikan wajib diisi.',
-        error: true,
-      );
+    if (_busy || _status != 'dikerjakan') return;
+    final note = _noteController.text.trim();
+    if (note.isEmpty) {
+      _toast('Catatan hasil perbaikan wajib diisi.', error: true);
+      return;
+    }
+    if (_selectedPhotos.isEmpty && widget.report.fotoHasilUrls.isEmpty) {
+      _toast('Foto hasil perbaikan wajib ditambahkan.', error: true);
       return;
     }
 
     final confirmed = await _confirm(
       title: 'Selesaikan pekerjaan?',
-      message:
-          'Pastikan pekerjaan sudah selesai. '
-          'Catatan perbaikan akan disimpan '
-          'dan tugas masuk ke riwayat.',
+      message: 'Foto akan diunggah dan catatan perbaikan akan disimpan. '
+          'Pastikan pekerjaan sudah selesai.',
       action: 'Selesaikan',
     );
-
     if (confirmed != true || !mounted) return;
 
-    await _perform(
-      () => _service.selesaikanPengerjaan(
+    await _perform(() async {
+      final urls = <String>[...widget.report.fotoHasilUrls];
+      for (final photo in _selectedPhotos) {
+        // Gunakan kembali URL jika upload berhasil tetapi penyimpanan gagal.
+        final url = _uploadedUrls[photo.file] ??
+            await _photoUploader.uploadPhoto(photo.file);
+        _uploadedUrls[photo.file] = url;
+        urls.add(url);
+      }
+      if (!mounted) throw Exception('Halaman detail telah ditutup.');
+      await _service.selesaikanPengerjaan(
         id: widget.report.id,
-        fotoHasilUrls: widget.report.fotoHasilUrls,
-        catatan: _noteController.text.trim(),
-      ),
-      'selesai',
-    );
+        fotoHasilUrls: urls.toSet().toList(),
+        catatan: note,
+      );
+    }, 'selesai');
   }
 
   Future<void> _perform(
@@ -382,10 +412,11 @@ class _TaskDetailScreenState
     final report = widget.report;
 
     final location = [
-      report.gedung,
-      report.ruangan,
-    ].where((value) => value.isNotEmpty).join(' · ');
-
+    report.fakultas,
+    report.gedung,
+    report.lantai,
+    report.ruangan,
+  ].where((value) => value.trim().isNotEmpty).join(' · ');
     final date = report.dibuatPada == null
         ? '-'
         : MaterialLocalizations.of(context)
@@ -585,12 +616,75 @@ class _TaskDetailScreenState
             CrossAxisAlignment.start,
         children: [
           _sectionTitle('Hasil Perbaikan'),
-          _photoList(
-            widget.report.fotoHasilUrls,
-            finished
-                ? 'Foto hasil belum tersedia'
-                : 'Fitur upload foto ditunda sementara',
-          ),
+          if (finished || widget.report.fotoHasilUrls.isNotEmpty)
+            _photoList(
+              widget.report.fotoHasilUrls,
+              'Foto hasil belum tersedia',
+            ),
+          if (_status == 'dikerjakan') ...[
+            if (_selectedPhotos.isEmpty && widget.report.fotoHasilUrls.isEmpty)
+              _photoList(const <String>[], 'Belum ada foto hasil perbaikan'),
+            ..._selectedPhotos.asMap().entries.map((entry) {
+              final index = entry.key;
+              final photo = entry.value;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        photo.bytes,
+                        height: 180,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, error, stack) => const Padding(
+                          padding: EdgeInsets.all(20),
+                          child: Text('Preview foto tidak dapat ditampilkan.'),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: IconButton.filled(
+                        tooltip: 'Hapus foto',
+                        onPressed: _busy ? null : () {
+                          setState(() {
+                            _uploadedUrls.remove(photo.file);
+                            _selectedPhotos.removeAt(index);
+                          });
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _pickRepairPhoto(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: const Text('Kamera'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _pickRepairPhoto(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Galeri'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Maksimal 5 MB per foto. Foto diunggah saat pekerjaan diselesaikan.',
+              style: TextStyle(fontSize: 11, color: TechnicianColors.muted),
+            ),
+          ],
           const SizedBox(height: 18),
           const Text(
             'Catatan Hasil Perbaikan',
@@ -629,7 +723,7 @@ class _TaskDetailScreenState
           if (!finished) ...[
             const SizedBox(height: 8),
             const Text(
-              '* Catatan wajib diisi sebelum '
+              '* Foto dan catatan wajib diisi sebelum '
               'menyelesaikan pekerjaan.',
               style: TextStyle(
                 fontSize: 11,
@@ -699,7 +793,7 @@ class _TaskDetailScreenState
                   ),
             label: Text(
               _busy
-                  ? 'Menyimpan...'
+                  ? 'Memproses...'
                   : starting
                       ? 'Mulai Pengerjaan'
                       : 'Selesaikan Pekerjaan',
