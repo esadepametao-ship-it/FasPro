@@ -4,7 +4,6 @@ import 'package:faspro/core/theme/app_colors.dart';
 import '../services/admin_service.dart';
 import '../widgets/statistik_card.dart';
 import 'admin_detail_laporan_page.dart';
-import 'package:faspro/features/auth/services/auth_service.dart';
 import 'admin_notifications_page.dart';
 
 class AdminHomePage extends StatefulWidget {
@@ -87,34 +86,6 @@ class _AdminHomePageState extends State<AdminHomePage> {
                 MaterialPageRoute(
                     builder: (_) => const AdminNotificationsPage()),
               );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  title: const Text('Keluar'),
-                  content: const Text('Yakin mau keluar dari akun admin?'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('Batal')),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626)),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Keluar'),
-                    ),
-                  ],
-                ),
-              );
-              if (confirm == true) {
-                await AuthService().logout();
-              }
             },
           ),
         ],

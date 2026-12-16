@@ -11,6 +11,52 @@ class AdminService {
     return _db.collection('reports').snapshots();
   }
 
+  // ===== KELOLA TEKNISI =====
+  Stream<QuerySnapshot> getTeknisiStream() {
+    return _db.collection('users').where('role', isEqualTo: 'teknisi').snapshots();
+  }
+
+  Future<void> tambahTeknisi({
+    required String nama,
+    required String email,
+    required String nim,
+    required String noHp,
+  }) async {
+    await _db.collection('users').add({
+      'nama': nama,
+      'email': email,
+      'nim': nim,
+      'noHp': noHp,
+      'role': 'teknisi',
+      'isActive': true,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    await _log.catatLog(
+      aksi: 'Tambah Teknisi',
+      laporanId: '-',
+      detail: 'Menambah teknisi $nama ($email).',
+    );
+  }
+
+  Future<void> editTeknisi(String uid, Map<String, dynamic> data) async {
+    await _db.collection('users').doc(uid).update(data);
+    await _log.catatLog(
+      aksi: 'Edit Teknisi',
+      laporanId: '-',
+      detail: 'Mengubah data teknisi ${data['nama'] ?? uid}.',
+    );
+  }
+
+  Future<void> setTeknisiActive(String uid, bool active) async {
+    await _db.collection('users').doc(uid).update({'isActive': active});
+    await _log.catatLog(
+      aksi: active ? 'Aktifkan Teknisi' : 'Nonaktifkan Teknisi',
+      laporanId: '-',
+      detail: 'Teknisi $uid ${active ? 'diaktifkan' : 'dinonaktifkan'}.',
+    );
+  }
+
+  // ===== VERIFIKASI / TOLAK / TUGASKAN =====
   Future<void> verifikasiLaporan(String laporanId) async {
     final doc = await _db.collection('reports').doc(laporanId).get();
     final data = doc.data() ?? {};
@@ -86,7 +132,6 @@ class AdminService {
       detail: 'Teknisi $teknisiId ditugaskan.',
     );
 
-    // Notif ke teknisi
     await _notif.kirimNotifikasi(
       userId: teknisiId,
       role: 'teknisi',
@@ -95,7 +140,6 @@ class AdminService {
       reportId: laporanId,
     );
 
-    // Notif ke pelapor
     if (uidPelapor != null) {
       await _notif.kirimNotifikasi(
         userId: uidPelapor,
