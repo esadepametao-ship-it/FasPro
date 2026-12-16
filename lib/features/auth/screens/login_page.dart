@@ -248,9 +248,9 @@ class _LoginPageState extends State<LoginPage> {
                         const _Logo(),
                         const SizedBox(height: 40),
                         const Text(
-                          'Laporkan masalah,\nperbaiki fasilitas.',
+                          'Laporkan masalah, perbaiki fasilitas.',
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 26,
                             height: 1.25,
                             fontWeight: FontWeight.w700,
                             color: _ink,
@@ -366,10 +366,9 @@ class _LoginPageState extends State<LoginPage> {
                                   children: [
                                     Image.asset(
                                       'assets/images/google_logo.png',
-                                      height: 22,
-                                      // Dipakai selama logo belum dipasang.
-                                      errorBuilder: (_, __, ___) =>
-                                          const Icon(Icons.g_mobiledata, size: 32),
+                                      width: 24,
+                                      height: 24,
+                                      fit: BoxFit.contain,
                                     ),
                                     const SizedBox(width: 12),
                                     const Text(
@@ -431,33 +430,13 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F766E),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Icon(Icons.home_repair_service_outlined,
-              color: Colors.white, size: 22),
-        ),
-        const SizedBox(width: 10),
-        RichText(
-          text: TextSpan(
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
-            children: const [
-              TextSpan(text: 'Fas', style: TextStyle(color: Color(0xFF0B4F4A))),
-              TextSpan(text: 'Pro', style: TextStyle(color: Color(0xFF14A08F))),
-            ],
-          ),
-        ),
-      ],
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Image.asset(
+        'assets/images/faspro_logo.png',
+        width: 230,
+        fit: BoxFit.contain,
+      ),
     );
   }
 }
