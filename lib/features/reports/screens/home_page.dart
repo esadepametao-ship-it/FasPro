@@ -5,6 +5,7 @@ import '../models/report_model.dart';
 import '../services/report_service.dart';
 import 'report_form_page.dart';
 import 'report_detail_page.dart';
+import 'all_reports_page.dart';
 
 import '../../profile/screens/profile_page.dart';
 import '../../report_history/screens/report_history_page.dart';
@@ -26,7 +27,10 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
   int _selectedIndex = 0;
   bool _showNotifications = false;
 
-  late final Stream<List<ReportModel>>? _reportsStream;
+  Stream<List<ReportModel>>? _homeReportsStream;
+  Stream<List<ReportModel>>? _allReportsStream;
+  Stream<List<ReportModel>>? _notificationReportsStream;
+  Stream<List<ReportModel>>? _badgeReportsStream;
 
   @override
   void initState() {
@@ -34,15 +38,22 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
 
     final user = FirebaseAuth.instance.currentUser;
 
-    _reportsStream = user != null
-        ? _reportService.getReportsByUser(user.uid)
-        : null;
+    if (user != null) {
+      _homeReportsStream = _reportService.getReportsByUser(user.uid);
+
+      _allReportsStream = _reportService.getReportsByUser(user.uid);
+
+      _notificationReportsStream = _reportService.getReportsByUser(user.uid);
+
+      _badgeReportsStream = _reportService.getReportsByUser(user.uid);
+    }
   }
 
-  final List<Widget> _pages = const [
-    SizedBox.shrink(),
-    ReportHistoryPage(),
-    ProfilePage(),
+  List<Widget> _pages() => [
+    const SizedBox.shrink(),
+    AllReportsPage(reportsStream: _allReportsStream),
+    const ReportHistoryPage(),
+    const ProfilePage(),
   ];
 
   String _statusLabel(String status) {
@@ -115,7 +126,7 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
         return MaterialPageRoute(
           builder: (context) {
             return _ReporterDashboard(
-              reportsStream: _reportsStream,
+              reportsStream: _homeReportsStream,
               onAddReport: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const ReportFormPage()),
@@ -134,12 +145,12 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
   }
 
   Widget _buildNotificationPage() {
-    if (_reportsStream == null) {
+    if (_notificationReportsStream == null) {
       return const Center(child: Text('Silakan login terlebih dahulu.'));
     }
 
     return StreamBuilder<List<ReportModel>>(
-      stream: _reportsStream,
+      stream: _notificationReportsStream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
@@ -148,7 +159,12 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
         }
 
         if (snapshot.hasError) {
-          return const Center(child: Text('Gagal memuat notifikasi.'));
+          return Center(
+            child: Text(
+              'Error: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
         }
 
         final reports = snapshot.data ?? [];
@@ -306,7 +322,7 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
       actions: [
         if (!_showNotifications)
           StreamBuilder<List<ReportModel>>(
-            stream: _reportsStream,
+            stream: _badgeReportsStream,
             builder: (context, snapshot) {
               final count = (snapshot.data ?? [])
                   .where((report) => report.status != 'menunggu_verifikasi')
@@ -363,7 +379,7 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
           ? _buildNotificationPage()
           : _selectedIndex == 0
           ? _buildHomeNavigator()
-          : _pages[_selectedIndex],
+          : _pages()[_selectedIndex],
 
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
@@ -393,7 +409,13 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
               label: 'Beranda',
             ),
             BottomNavigationBarItem(
+              icon: Icon(Icons.assignment_outlined),
+              activeIcon: Icon(Icons.assignment_rounded),
+              label: 'Laporan Saya',
+            ),
+            BottomNavigationBarItem(
               icon: Icon(Icons.history),
+              activeIcon: Icon(Icons.history_rounded),
               label: 'Riwayat',
             ),
             BottomNavigationBarItem(
@@ -575,7 +597,12 @@ class _ReporterDashboard extends StatelessWidget {
         }
 
         if (snapshot.hasError) {
-          return const Center(child: Text('Gagal memuat data laporan.'));
+          return Center(
+            child: Text(
+              'Error: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
         }
 
         final reports = (snapshot.data ?? []).toList();
