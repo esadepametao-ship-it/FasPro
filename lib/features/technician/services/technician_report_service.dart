@@ -1,6 +1,6 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../models/report.dart';
 import 'notification_stub.dart';
 
@@ -14,29 +14,23 @@ class TechnicianReportService {
 
   // Mengambil seluruh laporan milik teknisi yang sedang login.
   Stream<List<TechnicianReport>> streamMyReports() {
-    return _reports
-        .where('teknisiId', isEqualTo: _uid)
-        .snapshots()
-        .map((snapshot) {
+    return _reports.where('teknisiId', isEqualTo: _uid).snapshots().map((
+      snapshot,
+    ) {
       final list = snapshot.docs
           .map(TechnicianReport.fromDoc)
-          .where((report) => [
-                'ditugaskan',
-                'dikerjakan',
-                'selesai',
-              ].contains(report.status))
+          .where(
+            (report) =>
+                ['ditugaskan', 'dikerjakan', 'selesai'].contains(report.status),
+          )
           .toList();
 
       list.sort((a, b) {
-        final dateA = a.selesaiPada ??
-            a.dimulaiPada ??
-            a.dibuatPada ??
-            DateTime(0);
+        final dateA =
+            a.selesaiPada ?? a.dimulaiPada ?? a.dibuatPada ?? DateTime(0);
 
-        final dateB = b.selesaiPada ??
-            b.dimulaiPada ??
-            b.dibuatPada ??
-            DateTime(0);
+        final dateB =
+            b.selesaiPada ?? b.dimulaiPada ?? b.dibuatPada ?? DateTime(0);
 
         return dateB.compareTo(dateA);
       });
@@ -49,9 +43,10 @@ class TechnicianReportService {
   Stream<List<TechnicianReport>> streamActiveTasks() {
     return streamMyReports().map(
       (reports) => reports
-          .where((report) =>
-              report.status == 'ditugaskan' ||
-              report.status == 'dikerjakan')
+          .where(
+            (report) =>
+                report.status == 'ditugaskan' || report.status == 'dikerjakan',
+          )
           .toList(),
     );
   }
@@ -60,9 +55,10 @@ class TechnicianReportService {
   Stream<List<TechnicianReport>> streamHistory() {
     return streamMyReports().map(
       (reports) => reports
-          .where((report) =>
-              report.status == 'dikerjakan' ||
-              report.status == 'selesai')
+          .where(
+            (report) =>
+                report.status == 'dikerjakan' || report.status == 'selesai',
+          )
           .toList(),
     );
   }
@@ -84,7 +80,6 @@ class TechnicianReportService {
   Future<void> mulaiPengerjaan(String id) async {
     final ref = _reports.doc(id);
 
-    String pelaporId = '';
     String judul = '';
 
     await _db.runTransaction((tx) async {
@@ -103,7 +98,6 @@ class TechnicianReportService {
         throw Exception('Status laporan sudah berubah.');
       }
 
-      pelaporId = data['pelaporId'] ?? '';
       judul = data['judul'] ?? '';
 
       tx.update(ref, {
@@ -113,8 +107,9 @@ class TechnicianReportService {
       });
     });
 
+    // Notifikasi hanya kepada admin.
     await notifyStatusChanged(
-      penerimaId: pelaporId,
+      penerimaId: '',
       laporanId: id,
       judulLaporan: judul,
       statusBaru: 'dikerjakan',
@@ -127,19 +122,13 @@ class TechnicianReportService {
     required List<String> fotoHasilUrls,
     required String catatan,
   }) async {
-    
-if (catatan.trim().isEmpty) {
-  throw Exception(
-    'Catatan hasil perbaikan wajib diisi.',
-  );
-}
+    if (catatan.trim().isEmpty) {
+      throw Exception('Catatan hasil perbaikan wajib diisi.');
+    }
 
-if (fotoHasilUrls.isEmpty) {
-  throw Exception(
-    'Foto hasil perbaikan wajib ditambahkan.',
-  );
-}
-
+    if (fotoHasilUrls.isEmpty) {
+      throw Exception('Foto hasil perbaikan wajib ditambahkan.');
+    }
 
     final ref = _reports.doc(id);
 
@@ -162,10 +151,8 @@ if (fotoHasilUrls.isEmpty) {
         throw Exception('Laporan belum dalam pengerjaan.');
       }
 
-      pelaporId =
-        data['uidPelapor'] ??
-        data['pelaporId'] ??
-        '';
+      pelaporId = data['uidPelapor'] ?? data['pelaporId'] ?? '';
+
       judul = data['judul'] ?? '';
 
       tx.update(ref, {
@@ -177,6 +164,7 @@ if (fotoHasilUrls.isEmpty) {
       });
     });
 
+    // Notifikasi kepada admin dan pelapor.
     await notifyStatusChanged(
       penerimaId: pelaporId,
       laporanId: id,
