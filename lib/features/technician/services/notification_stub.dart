@@ -1,4 +1,6 @@
+
 import 'package:flutter/foundation.dart';
+import 'package:faspro/features/notifications/services/notification_service.dart';
 
 Future<void> notifyStatusChanged({
   required String penerimaId,
@@ -6,10 +8,41 @@ Future<void> notifyStatusChanged({
   required String judulLaporan,
   required String statusBaru,
 }) async {
-  final pesan = statusBaru == 'dikerjakan'
-      ? 'Laporan "$judulLaporan" sedang dikerjakan teknisi.'
-      : 'Laporan "$judulLaporan" sudah selesai diperbaiki.';
+  if (penerimaId.trim().isEmpty) return;
 
-  // TODO: ganti dengan kirimNotifikasi() Anggota 3 kalau sudah ada
-  debugPrint('[notif stub] ke $penerimaId: $pesan');
+  String title;
+  String message;
+
+  switch (statusBaru) {
+    case 'dikerjakan':
+      title = 'Laporan Sedang Dikerjakan';
+      message =
+          'Laporan "$judulLaporan" sedang '
+          'ditangani oleh teknisi.';
+      break;
+
+    case 'selesai':
+      title = 'Perbaikan Telah Selesai';
+      message =
+          'Perbaikan untuk laporan "$judulLaporan" '
+          'telah selesai dilakukan.';
+      break;
+
+    default:
+      return;
+  }
+
+  try {
+    await NotificationService().kirimNotifikasi(
+      userId: penerimaId,
+      role: 'pelapor',
+      title: title,
+      message: message,
+      reportId: laporanId,
+    );
+  } catch (e) {
+    debugPrint(
+      'Gagal mengirim notifikasi teknisi: $e',
+    );
+  }
 }
