@@ -217,9 +217,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
     await showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(20),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (bottomSheetContext) {
         return SafeArea(
@@ -272,9 +270,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
     if (_isSubmitting) return;
 
     try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: source,
-      );
+      final XFile? image = await _imagePicker.pickImage(source: source);
 
       if (!mounted || image == null) return;
 
@@ -702,9 +698,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
         title: null,
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
-        iconTheme: const IconThemeData(
-          color: Colors.black,
-        ),
+        iconTheme: const IconThemeData(color: Colors.black),
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
