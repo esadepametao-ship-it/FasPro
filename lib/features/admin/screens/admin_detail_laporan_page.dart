@@ -1,4 +1,4 @@
-
+import '../services/technician_replacement_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:faspro/core/theme/app_colors.dart';
@@ -20,7 +20,8 @@ class AdminDetailLaporanPage extends StatefulWidget {
 class _AdminDetailLaporanPageState
     extends State<AdminDetailLaporanPage> {
   final AdminService _service = AdminService();
-
+  final TechnicianReplacementService _replacementService =
+    TechnicianReplacementService();
   bool _loading = false;
 
   String _text(dynamic value, [String fallback = '-']) {
@@ -267,7 +268,93 @@ class _AdminDetailLaporanPageState
       );
     }
   }
+Future<void> _gantiTeknisi(String teknisiLamaId) async {
+  try {
+    final teknisiList =
+        await _replacementService.getDaftarTeknisi();
 
+    if (!mounted) return;
+
+    final teknisiTersedia = teknisiList
+        .where((t) => t['id']?.toString() != teknisiLamaId)
+        .toList();
+
+    if (teknisiTersedia.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Belum ada teknisi pengganti yang tersedia.'),
+        ),
+      );
+      return;
+    }
+
+    final chosen = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+        title: const Text(
+          'Pilih Teknisi Pengganti',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        children: teknisiTersedia.map((t) {
+          return SimpleDialogOption(
+            onPressed: () {
+              Navigator.pop(dialogContext, t);
+            },
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const CircleAvatar(
+                backgroundColor: AppColors.lightGreen,
+                child: Icon(
+                  Icons.engineering,
+                  color: AppColors.primary,
+                ),
+              ),
+              title: Text(
+                _text(t['nama'] ?? t['name'], 'Teknisi'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                _text(t['email']),
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+
+    if (chosen == null || !mounted) return;
+
+    final teknisiBaruId = chosen['id']?.toString();
+
+    if (teknisiBaruId == null || teknisiBaruId.isEmpty) {
+      throw Exception('UID teknisi pengganti tidak ditemukan.');
+    }
+
+    await _jalankanAksi(
+      () => _replacementService.gantiTeknisi(
+        laporanId: widget.laporanId,
+        teknisiBaruId: teknisiBaruId,
+      ),
+      'Teknisi berhasil diganti.',
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Gagal mengganti teknisi: $e'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+}
   Widget _section({
     required String title,
     required IconData icon,
@@ -509,7 +596,7 @@ class _AdminDetailLaporanPageState
     );
   }
 
-  Widget _buildTindakan(String status) {
+  Widget _buildTindakan(String status, String teknisiId) {
     if (_loading) {
       return const Center(
         child: Padding(
@@ -587,7 +674,25 @@ class _AdminDetailLaporanPageState
         ),
       );
     }
-
+    if ((status == 'ditugaskan' || status == 'dikerjakan') &&
+    teknisiId.isNotEmpty) {
+  return SizedBox(
+    width: double.infinity,
+    height: 48,
+    child: ElevatedButton.icon(
+      onPressed: () => _gantiTeknisi(teknisiId),
+      icon: const Icon(Icons.swap_horiz),
+      label: const Text('Ganti Teknisi'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+    ),
+  );
+}
     String message;
 
     switch (status) {
@@ -900,7 +1005,7 @@ class _AdminDetailLaporanPageState
           _section(
             title: 'Tindakan Admin',
             icon: Icons.admin_panel_settings_outlined,
-            child: _buildTindakan(status),
+            child: _buildTindakan(status, teknisiId),
           ),
 
           const SizedBox(height: 20),
