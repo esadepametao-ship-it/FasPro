@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:faspro/core/theme/app_colors.dart';
-
+import '../../notifications/widgets/notification_badge.dart';
 import '../services/admin_service.dart';
 import '../services/master_data_service.dart';
 import '../widgets/statistik_card.dart';
@@ -156,11 +156,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Notifikasi',
-            icon: const Icon(Icons.notifications_none),
-            onPressed: _bukaNotifikasi,
-          ),
+          NotificationBadge(
+  onPressed: _bukaNotifikasi,
+),
           IconButton(
             tooltip: 'Master Data',
             icon: const Icon(Icons.storage),

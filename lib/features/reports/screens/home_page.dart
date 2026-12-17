@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
+import '../../notifications/screens/notification_page.dart';
+import '../../notifications/services/notification_service.dart';
+import '../../../core/theme/app_colors.dart';
 import '../models/report_model.dart';
 import '../services/report_service.dart';
 import 'report_form_page.dart';
@@ -29,8 +31,7 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
 
   Stream<List<ReportModel>>? _homeReportsStream;
   Stream<List<ReportModel>>? _allReportsStream;
-  Stream<List<ReportModel>>? _notificationReportsStream;
-  Stream<List<ReportModel>>? _badgeReportsStream;
+  Stream<int>? _badgeNotificationsStream;
 
   @override
   void initState() {
@@ -43,9 +44,8 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
 
       _allReportsStream = _reportService.getReportsByUser(user.uid);
 
-      _notificationReportsStream = _reportService.getReportsByUser(user.uid);
-
-      _badgeReportsStream = _reportService.getReportsByUser(user.uid);
+      _badgeNotificationsStream =
+    NotificationService().getUnreadCount(user.uid);
     }
   }
 
@@ -144,160 +144,65 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
     );
   }
 
-  Widget _buildNotificationPage() {
-    if (_notificationReportsStream == null) {
-      return const Center(child: Text('Silakan login terlebih dahulu.'));
-    }
+Widget _buildNotificationPage() {
+  return NotificationPage(
+    showAppBar: false,
+    onOpenNotification: (item) async {
+      final String? reportId = item.reportId;
 
-    return StreamBuilder<List<ReportModel>>(
-      stream: _notificationReportsStream,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: CircularProgressIndicator(color: primaryColor),
-          );
-        }
+      if (reportId == null || reportId.isEmpty) {
+        return;
+      }
 
-        if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Error: ${snapshot.error}',
-              textAlign: TextAlign.center,
+      try {
+        final report =
+            await _reportService.getReportById(reportId);
+
+        if (!mounted) return;
+
+        if (report != null) {
+          _openDetail(context, report);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Laporan tidak ditemukan.'),
             ),
           );
         }
+      } catch (e) {
+        if (!mounted) return;
 
-        final reports = snapshot.data ?? [];
-
-        // Tampilkan laporan yang sudah mengalami perubahan
-        // dari status awal menunggu verifikasi.
-        final notifications = reports.where((report) {
-          return report.status != 'menunggu_verifikasi';
-        }).toList();
-
-        notifications.sort((a, b) {
-          final dateA = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-          final dateB = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-
-          return dateB.compareTo(dateA);
-        });
-
-        if (notifications.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.notifications_none_rounded,
-                    size: 75,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Belum Ada Notifikasi',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Pemberitahuan perkembangan laporanmu '
-                    'akan muncul di sini.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
-
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text(
-              'Pemberitahuan',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              'Informasi terbaru mengenai perkembangan laporanmu.',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
-            ),
-            const SizedBox(height: 16),
-
-            ...notifications.map((report) {
-              final color = _statusColor(report.status);
-
-              return Card(
-                elevation: 1,
-                margin: const EdgeInsets.only(bottom: 12),
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(14),
-                  leading: CircleAvatar(
-                    backgroundColor: color.withValues(alpha: 0.12),
-                    child: Icon(
-                      report.status == 'ditolak'
-                          ? Icons.cancel_outlined
-                          : report.status == 'selesai'
-                          ? Icons.check_circle_outline
-                          : Icons.notifications_active_outlined,
-                      color: color,
-                    ),
-                  ),
-                  title: Text(
-                    report.status == 'ditolak'
-                        ? 'Laporan Ditolak'
-                        : 'Pembaruan Laporan',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Laporan "${report.judul}" '
-                          'sekarang berstatus ${_statusLabel(report.status)}.',
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          report.createdAt == null
-                              ? 'Tanggal tidak tersedia'
-                              : '${report.createdAt!.day.toString().padLeft(2, '0')}/'
-                                    '${report.createdAt!.month.toString().padLeft(2, '0')}/'
-                                    '${report.createdAt!.year}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                    color: primaryColor,
-                  ),
-                  onTap: () => _openDetail(context, report),
-                ),
-              );
-            }),
-          ],
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Gagal membuka detail laporan.'),
+          ),
         );
-      },
+      }
+    },
+  );
+}
+
+ PreferredSizeWidget _buildAppBar() {
+  if (_showNotifications) {
+    return AppBar(
+      backgroundColor: Colors.white,
+      foregroundColor: AppColors.ink,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      leading: IconButton(
+        onPressed: _backFromNotifications,
+        icon: const Icon(Icons.arrow_back),
+      ),
+      title: const Text(
+        'Notifikasi',
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
+  return AppBar(
       automaticallyImplyLeading: false,
       backgroundColor: darkColor,
       foregroundColor: Colors.white,
@@ -321,12 +226,10 @@ class _ReporterHomePageState extends State<ReporterHomePage> {
       ),
       actions: [
         if (!_showNotifications)
-          StreamBuilder<List<ReportModel>>(
-            stream: _badgeReportsStream,
-            builder: (context, snapshot) {
-              final count = (snapshot.data ?? [])
-                  .where((report) => report.status != 'menunggu_verifikasi')
-                  .length;
+        StreamBuilder<int>(
+  stream: _badgeNotificationsStream,
+  builder: (context, snapshot) {
+    final count = snapshot.data ?? 0;
 
               return Stack(
                 children: [
