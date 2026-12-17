@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:faspro/core/theme/app_colors.dart';
+import 'package:faspro/features/profile/screens/profile_page.dart';
 import 'home_page.dart';
 import 'kelola_teknisi_page.dart';
-import 'admin_profile_page.dart';
 
 class AdminMainPage extends StatefulWidget {
   const AdminMainPage({super.key});
@@ -17,7 +17,7 @@ class _AdminMainPageState extends State<AdminMainPage> {
   final _pages = const [
     AdminHomePage(),
     KelolaTeknisiPage(),
-    AdminProfilePage(),
+    ProfilePage(),
   ];
 
   @override

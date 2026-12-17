@@ -35,7 +35,19 @@ class KelolaTeknisiPage extends StatelessWidget {
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
-          final docs = snapshot.data?.docs ?? [];
+
+          // ✅ Sort alfabetis berdasarkan nama
+          final docs = (snapshot.data?.docs ?? []).toList()
+            ..sort((a, b) {
+              final da = a.data() as Map<String, dynamic>;
+              final db = b.data() as Map<String, dynamic>;
+              final na =
+                  (da['nama'] ?? da['name'] ?? '').toString().toLowerCase().trim();
+              final nb =
+                  (db['nama'] ?? db['name'] ?? '').toString().toLowerCase().trim();
+              return na.compareTo(nb);
+            });
+
           if (docs.isEmpty) {
             return const Center(
               child: Text('Belum ada teknisi.',
@@ -131,12 +143,12 @@ class KelolaTeknisiPage extends StatelessWidget {
     final hpCtrl = TextEditingController(text: data?['noHp'] ?? '');
     final passCtrl = TextEditingController();
     final isEdit = doc != null;
+    bool obscure = true; // ✅ di luar StatefulBuilder
 
     showDialog(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (context, setStateDialog) {
-          bool obscure = true;
           return AlertDialog(
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16)),
@@ -169,7 +181,9 @@ class KelolaTeknisiPage extends StatelessWidget {
                               ? Icons.visibility_off
                               : Icons.visibility),
                           onPressed: () {
-                            setStateDialog(() => obscure = !obscure);
+                            setStateDialog(() {
+                              obscure = !obscure;
+                            });
                           },
                         ),
                       ),

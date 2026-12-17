@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:faspro/core/theme/app_colors.dart';
 import 'package:faspro/shared/models/app_user.dart';
 import 'package:faspro/features/auth/services/auth_service.dart';
+import 'package:faspro/features/auth/screens/login_page.dart';
 import 'package:faspro/features/profile/services/profile_service.dart';
 import 'package:faspro/features/profile/screens/edit_profile_page.dart';
-import 'package:faspro/features/auth/screens/login_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -22,60 +23,71 @@ class ProfilePage extends StatelessWidget {
     }
   }
 
-  // Logout
+  String _roleBadge(String role) {
+    switch (role) {
+      case 'admin':
+        return 'Admin Fasilitas';
+      case 'teknisi':
+        return 'Teknisi Fasilitas';
+      default:
+        return 'Pelapor Fasilitas';
+    }
+  }
 
-Future<void> _logout(BuildContext context) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Keluar?'),
-      content: const Text(
-        'Kamu harus masuk lagi untuk memakai FasPro.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () =>
-              Navigator.pop(dialogContext, false),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.pop(dialogContext, true),
-          child: const Text('Keluar'),
-        ),
-      ],
-    ),
-  );
+  IconData _roleIcon(String role) {
+    switch (role) {
+      case 'admin':
+        return Icons.admin_panel_settings;
+      case 'teknisi':
+        return Icons.engineering;
+      default:
+        return Icons.person;
+    }
+  }
 
-  if (ok != true || !context.mounted) return;
-
-  final navigator = Navigator.of(
-    context,
-    rootNavigator: true,
-  );
-
-  try {
-    await AuthService().logout();
-
-    if (!navigator.mounted) return;
-
-    // Kembali ke route utama tanpa menghapus AuthGate.
-    navigator.popUntil((route) => route.isFirst);
-  } catch (e) {
-    if (!context.mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Gagal keluar dari akun: $e'),
+  // ==========================================
+  // LOGOUT
+  // ==========================================
+  Future<void> _logout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Keluar dari Akun?'),
+        content: const Text(
+            'Apakah kamu yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
       ),
     );
-  }
-}
+    if (confirmed != true || !context.mounted) return;
 
-  // Perbarui kata sandi
+    try {
+      await AuthService().logout();
+    } catch (e) {
+      if (context.mounted) {
+        _info(context, 'Gagal Keluar', '$e');
+      }
+    }
+  }
+
+  // ==========================================
+  // PERBARUI KATA SANDI
+  // ==========================================
   Future<void> _changePassword(BuildContext context) async {
     final user = FirebaseAuth.instance.currentUser;
-
     if (user == null) return;
 
     final hasPassword = user.providerData.any(
@@ -89,8 +101,7 @@ Future<void> _logout(BuildContext context) async {
           title: const Text('Akun Google'),
           content: const Text(
             'Akun ini menggunakan Google Sign-In. '
-            'Kata sandi dapat diubah melalui '
-            'pengaturan akun Google kamu.',
+            'Kata sandi dapat diubah melalui pengaturan akun Google kamu.',
           ),
           actions: [
             TextButton(
@@ -100,7 +111,6 @@ Future<void> _logout(BuildContext context) async {
           ],
         ),
       );
-
       return;
     }
 
@@ -112,28 +122,20 @@ Future<void> _logout(BuildContext context) async {
 
     if (success == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kata sandi berhasil diperbarui.'),
-        ),
+        const SnackBar(content: Text('Kata sandi berhasil diperbarui.')),
       );
     }
   }
 
-  // Pengaturan notifikasi
-  Future<void> _notificationSettings(
-    BuildContext context,
-    String uid,
-  ) async {
+  // ==========================================
+  // PENGATURAN NOTIFIKASI
+  // ==========================================
+  Future<void> _notificationSettings(BuildContext context, String uid) async {
     try {
-      final ref = FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid);
-
+      final ref = FirebaseFirestore.instance.collection('users').doc(uid);
       final doc = await ref.get();
 
-      bool enabled =
-          doc.data()?['notifikasiAktif'] as bool? ?? true;
-
+      bool enabled = doc.data()?['notifikasiAktif'] as bool? ?? true;
       if (!context.mounted) return;
 
       final result = await showDialog<bool>(
@@ -147,25 +149,24 @@ Future<void> _logout(BuildContext context) async {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Aktifkan Notifikasi'),
                   subtitle: const Text(
-                    'Terima pemberitahuan mengenai '
-                    'laporan dan aktivitas akun.',
+                    'Terima pemberitahuan mengenai laporan dan aktivitas akun.',
                   ),
                   value: enabled,
                   onChanged: (value) {
-                    setDialogState(() {
-                      enabled = value;
-                    });
+                    setDialogState(() => enabled = value);
                   },
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () =>
-                        Navigator.pop(dialogContext),
+                    onPressed: () => Navigator.pop(dialogContext),
                     child: const Text('Batal'),
                   ),
                   FilledButton(
-                    onPressed: () =>
-                        Navigator.pop(dialogContext, enabled),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => Navigator.pop(dialogContext, enabled),
                     child: const Text('Simpan'),
                   ),
                 ],
@@ -176,153 +177,180 @@ Future<void> _logout(BuildContext context) async {
       );
 
       if (result == null) return;
-
-      await ref.update({
-        'notifikasiAktif': result,
-      });
-
+      await ref.update({'notifikasiAktif': result});
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Pengaturan notifikasi berhasil disimpan.',
-          ),
-        ),
+        const SnackBar(content: Text('Pengaturan notifikasi berhasil disimpan.')),
       );
     } catch (e) {
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Gagal menyimpan pengaturan notifikasi.',
-          ),
-        ),
+        const SnackBar(content: Text('Gagal menyimpan pengaturan notifikasi.')),
       );
     }
   }
 
+  // ==========================================
+  // KOMPONEN TAMPILAN
+  // ==========================================
+  Widget _heading(String text) => Text(text,
+      style: const TextStyle(
+          fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.ink));
+
+  Widget _panel(Widget child) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.lightGreen),
+        ),
+        child: child,
+      );
+
+  Widget _infoTile(IconData icon, String label, String value) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.lightGreen,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: AppColors.primary, size: 21),
+      ),
+      title: Text(label,
+          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+      subtitle: Text(value,
+          style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.ink)),
+    );
+  }
+
+  Widget _accountMenu(IconData icon, String title, VoidCallback onTap) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.lightGreen,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: AppColors.primary, size: 21),
+      ),
+      title: Text(title,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+      trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+      onTap: onTap,
+    );
+  }
+
+  Future<void> _info(BuildContext context, String title, String content) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(title),
+        content: Text(content),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup')),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // BUILD
+  // ==========================================
   @override
   Widget build(BuildContext context) {
     final uid = AuthService().currentUser?.uid;
-
-    if (uid == null) {
-      return const LoginPage();
-    }
+    if (uid == null) return const LoginPage();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.primaryDark,
+        foregroundColor: AppColors.white,
+        elevation: 0,
+        title: const Text('Akun Saya',
+            style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
       body: StreamBuilder<AppUser?>(
         stream: ProfileService().watchProfile(uid),
-          builder: (context, snapshot) {
-            if (FirebaseAuth.instance.currentUser == null) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            }
-
-            // Kode sebelumnya tetap dilanjutkan di sini.
-
+        builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Gagal memuat profil.'),
-            );
+            return const Center(child: Text('Gagal memuat profil.'));
           }
-
           final user = snapshot.data;
-
           if (user == null) {
-            return const Center(
-              child: Text('Data profil tidak ditemukan.'),
-            );
+            return const Center(child: Text('Data profil tidak ditemukan.'));
           }
+
+          final role = user.role;
+          final roleLabel = _roleLabel(role);
 
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             children: [
-              // Foto profil
-              Center(
-                child: CircleAvatar(
-                  radius: 48,
-                  backgroundImage: user.fotoUrl != null &&
-                          user.fotoUrl!.isNotEmpty
-                      ? NetworkImage(user.fotoUrl!)
-                      : null,
-                  child: user.fotoUrl == null ||
-                          user.fotoUrl!.isEmpty
-                      ? Text(
-                          user.nama.isNotEmpty
-                              ? user.nama[0].toUpperCase()
-                              : '?',
-                          style: const TextStyle(fontSize: 32),
-                        )
-                      : null,
+              // HEADER
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.primaryDark,
+                      AppColors.primary,
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Center(
-                child: Text(
-                  user.nama,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-
-              const SizedBox(height: 6),
-
-              Center(
-                child: Chip(
-                  label: Text(_roleLabel(user.role)),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Text(
-                'Informasi Akun',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-
-              const SizedBox(height: 10),
-
-              // Informasi akun
-              Card(
                 child: Column(
                   children: [
-                    if (user.nimNip.trim().isNotEmpty) ...[
-                      ListTile(
-                        leading: const Icon(Icons.badge_outlined),
-                        title: const Text('NIM / NIP'),
-                        subtitle: Text(user.nimNip),
-                      ),
-                      const Divider(height: 1),
-                    ],
-
-                    const Divider(height: 1),
-
-
-                    const Divider(height: 1),
-
-                    // Tambahan role pengguna
-                    ListTile(
-                      leading: const Icon(
-                        Icons.verified_user_outlined,
-                      ),
-                      title: const Text('Role Pengguna'),
-                      subtitle: Text(_roleLabel(user.role)),
+                    CircleAvatar(
+                      radius: 40,
+                      backgroundColor: Colors.white24,
+                      backgroundImage:
+                          user.fotoUrl != null && user.fotoUrl!.isNotEmpty
+                              ? NetworkImage(user.fotoUrl!)
+                              : null,
+                      child: user.fotoUrl == null || user.fotoUrl!.isEmpty
+                          ? Icon(_roleIcon(role),
+                              color: Colors.white, size: 44)
+                          : null,
                     ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(Icons.email_outlined),
-                      title: const Text('Email'),
-                      subtitle: Text(user.email),
+                    const SizedBox(height: 14),
+                    Text(user.nama,
+                        style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white)),
+                    const SizedBox(height: 5),
+                    Text(user.email,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 13)),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(_roleBadge(role),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12)),
                     ),
                   ],
                 ),
@@ -330,56 +358,56 @@ Future<void> _logout(BuildContext context) async {
 
               const SizedBox(height: 24),
 
-              Text(
-                'Pengaturan',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+              _heading('Informasi Akun'),
+              const SizedBox(height: 10),
+              _panel(
+                Column(
+                  children: [
+                    if (user.nimNip.trim().isNotEmpty) ...[
+                      _infoTile(Icons.badge_outlined, 'NIM / NIP',
+                          user.nimNip),
+                      const Divider(),
+                    ],
+                    _infoTile(
+                        Icons.verified_user_outlined,
+                        'Role Pengguna',
+                        roleLabel),
+                    const Divider(),
+                    _infoTile(Icons.email_outlined, 'Email', user.email),
+                  ],
+                ),
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 24),
 
-              // Menu pengaturan
-              Card(
-                child: Column(
+              _heading('Pengaturan'),
+              const SizedBox(height: 10),
+              _panel(
+                Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.edit_outlined),
-                      title: const Text('Edit Profil'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
+                    _accountMenu(
+                      Icons.edit_outlined,
+                      'Edit Profil',
+                      () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                EditProfilePage(user: user),
+                            builder: (_) => EditProfilePage(user: user),
                           ),
                         );
                       },
                     ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(Icons.lock_outline),
-                      title: const Text('Perbarui Kata Sandi'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _changePassword(context),
+                    const Divider(),
+                    _accountMenu(
+                      Icons.lock_outline,
+                      'Perbarui Kata Sandi',
+                      () => _changePassword(context),
                     ),
-
-                    const Divider(height: 1),
-
-                    ListTile(
-                      leading: const Icon(
-                        Icons.notifications_outlined,
-                      ),
-                      title: const Text('Pengaturan Notifikasi'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _notificationSettings(
-                        context,
-                        uid,
-                      ),
+                    const Divider(),
+                    _accountMenu(
+                      Icons.notifications_outlined,
+                      'Pengaturan Notifikasi',
+                      () => _notificationSettings(context, uid),
                     ),
                   ],
                 ),
@@ -387,16 +415,28 @@ Future<void> _logout(BuildContext context) async {
 
               const SizedBox(height: 24),
 
-              OutlinedButton.icon(
-                onPressed: () => _logout(context),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: Colors.red,
-                  side: const BorderSide(color: Colors.red),
+              SizedBox(
+                height: 52,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () => _logout(context),
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Keluar dari Akun',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
-                icon: const Icon(Icons.logout),
-                label: const Text('Keluar'),
               ),
+
+              const SizedBox(height: 20),
+              const Text('FasPro v1.0.0',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              const SizedBox(height: 8),
             ],
           );
         },
@@ -405,21 +445,19 @@ Future<void> _logout(BuildContext context) async {
   }
 }
 
-// Dialog perbarui kata sandi
+// ============================================
+// DIALOG PERBARUI KATA SANDI
+// ============================================
 class _ChangePasswordDialog extends StatefulWidget {
   final User user;
 
-  const _ChangePasswordDialog({
-    required this.user,
-  });
+  const _ChangePasswordDialog({required this.user});
 
   @override
-  State<_ChangePasswordDialog> createState() =>
-      _ChangePasswordDialogState();
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
 }
 
-class _ChangePasswordDialogState
-    extends State<_ChangePasswordDialog> {
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   final _formKey = GlobalKey<FormState>();
 
   final _oldPassword = TextEditingController();
@@ -443,11 +481,9 @@ class _ChangePasswordDialogState
 
   Future<void> _save() async {
     if (_loading) return;
-
     if (!_formKey.currentState!.validate()) return;
 
     final email = widget.user.email;
-
     if (email == null) {
       setState(() => _error = 'Email tidak tersedia.');
       return;
@@ -463,56 +499,38 @@ class _ChangePasswordDialogState
         email: email,
         password: _oldPassword.text,
       );
-
-      await widget.user.reauthenticateWithCredential(
-        credential,
-      );
-
-      await widget.user.updatePassword(
-        _newPassword.text,
-      );
-
+      await widget.user.reauthenticateWithCredential(credential);
+      await widget.user.updatePassword(_newPassword.text);
       if (!mounted) return;
-
       Navigator.pop(context, true);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-
       String message;
-
       switch (e.code) {
         case 'wrong-password':
         case 'invalid-credential':
           message = 'Kata sandi lama tidak sesuai.';
           break;
-
         case 'weak-password':
           message = 'Kata sandi baru terlalu lemah.';
           break;
-
         case 'too-many-requests':
           message = 'Terlalu banyak percobaan. Coba lagi nanti.';
           break;
-
         case 'network-request-failed':
           message = 'Periksa koneksi internet kamu.';
           break;
-
         default:
           message = 'Gagal memperbarui kata sandi.';
       }
-
       setState(() => _error = message);
     } catch (_) {
       if (!mounted) return;
-
       setState(() {
         _error = 'Terjadi kesalahan. Silakan coba kembali.';
       });
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -535,11 +553,9 @@ class _ChangePasswordDialogState
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
           onPressed: toggle,
-          icon: Icon(
-            hidden
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-          ),
+          icon: Icon(hidden
+              ? Icons.visibility_off_outlined
+              : Icons.visibility_outlined),
         ),
         border: const OutlineInputBorder(),
       ),
@@ -562,67 +578,47 @@ class _ChangePasswordDialogState
                   controller: _oldPassword,
                   label: 'Kata sandi lama',
                   hidden: _hideOld,
-                  toggle: () => setState(
-                    () => _hideOld = !_hideOld,
-                  ),
+                  toggle: () => setState(() => _hideOld = !_hideOld),
                   validator: (v) {
                     if (v == null || v.isEmpty) {
                       return 'Masukkan kata sandi lama';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 16),
-
                 _passwordField(
                   controller: _newPassword,
                   label: 'Kata sandi baru',
                   hidden: _hideNew,
-                  toggle: () => setState(
-                    () => _hideNew = !_hideNew,
-                  ),
+                  toggle: () => setState(() => _hideNew = !_hideNew),
                   validator: (v) {
                     if (v == null || v.length < 8) {
                       return 'Minimal 8 karakter';
                     }
-
                     if (v == _oldPassword.text) {
                       return 'Gunakan kata sandi berbeda';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 16),
-
                 _passwordField(
                   controller: _confirmPassword,
                   label: 'Konfirmasi kata sandi',
                   hidden: _hideConfirm,
-                  toggle: () => setState(
-                    () => _hideConfirm = !_hideConfirm,
-                  ),
+                  toggle: () => setState(() => _hideConfirm = !_hideConfirm),
                   validator: (v) {
                     if (v != _newPassword.text) {
                       return 'Kata sandi tidak sama';
                     }
-
                     return null;
                   },
                 ),
-
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: Colors.red,
-                      fontSize: 12,
-                    ),
-                  ),
+                  Text(_error!,
+                      style: const TextStyle(color: Colors.red, fontSize: 12)),
                 ],
               ],
             ),
@@ -630,21 +626,20 @@ class _ChangePasswordDialogState
         ),
         actions: [
           TextButton(
-            onPressed: _loading
-                ? null
-                : () => Navigator.pop(context),
+            onPressed: _loading ? null : () => Navigator.pop(context),
             child: const Text('Batal'),
           ),
-
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
             onPressed: _loading ? null : _save,
             child: _loading
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('Simpan'),
           ),
