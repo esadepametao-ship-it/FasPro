@@ -18,10 +18,8 @@ class AdminProfilePage extends StatelessWidget {
         backgroundColor: AppColors.primaryDark,
         foregroundColor: AppColors.white,
         elevation: 0,
-        title: const Text(
-          'Akun Saya',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        title: const Text('Akun Saya',
+            style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: user == null
           ? const Center(child: Text('Belum login'))
@@ -32,7 +30,6 @@ class AdminProfilePage extends StatelessWidget {
                   .snapshots(),
               builder: (context, snapshot) {
                 final data = snapshot.data?.data() ?? {};
-
                 final nama = data['nama'] ??
                     data['name'] ??
                     user.displayName ??
@@ -45,9 +42,6 @@ class AdminProfilePage extends StatelessWidget {
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    // ============================
-                    // HEADER PROFIL (GRADIENT)
-                    // ============================
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
@@ -66,53 +60,37 @@ class AdminProfilePage extends StatelessWidget {
                           const CircleAvatar(
                             radius: 40,
                             backgroundColor: Colors.white24,
-                            child: Icon(
-                              Icons.admin_panel_settings,
-                              color: Colors.white,
-                              size: 44,
-                            ),
+                            child: Icon(Icons.admin_panel_settings,
+                                color: Colors.white, size: 44),
                           ),
                           const SizedBox(height: 14),
-                          Text(
-                            nama,
-                            style: const TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
+                          Text(nama,
+                              style: const TextStyle(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white)),
                           const SizedBox(height: 5),
-                          Text(
-                            email,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
-                            ),
-                          ),
+                          Text(email,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 13)),
                           const SizedBox(height: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
+                                horizontal: 14, vertical: 6),
                             decoration: BoxDecoration(
                               color: Colors.white24,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
-                              'Admin Fasilitas',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
+                            child: const Text('Admin Fasilitas',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12)),
                           ),
                         ],
                       ),
                     ),
-
                     if (snapshot.hasError)
                       const Padding(
                         padding: EdgeInsets.all(8),
@@ -121,43 +99,29 @@ class AdminProfilePage extends StatelessWidget {
                           style: TextStyle(color: AppColors.muted),
                         ),
                       ),
-
                     const SizedBox(height: 24),
-
-                    // ============================
-                    // INFORMASI AKUN
-                    // ============================
                     _heading('Informasi Akun'),
                     const SizedBox(height: 10),
                     _panel(
                       Column(
                         children: [
                           ListTile(
-                            leading: const Icon(
-                              Icons.badge_outlined,
-                              color: AppColors.primary,
-                            ),
+                            leading: const Icon(Icons.badge_outlined,
+                                color: AppColors.primary),
                             title: const Text('Jenis Akun'),
                             subtitle: Text(jenisAkun.toString()),
                           ),
                           const Divider(),
                           ListTile(
-                            leading: const Icon(
-                              Icons.verified_user_outlined,
-                              color: AppColors.primary,
-                            ),
+                            leading: const Icon(Icons.verified_user_outlined,
+                                color: AppColors.primary),
                             title: const Text('Role Pengguna'),
                             subtitle: Text(role),
                           ),
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 24),
-
-                    // ============================
-                    // PENGATURAN
-                    // ============================
                     _heading('Pengaturan'),
                     const SizedBox(height: 10),
                     _panel(
@@ -203,47 +167,29 @@ class AdminProfilePage extends StatelessWidget {
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 24),
-
-                    // ============================
-                    // TOMBOL KELUAR
-                    // ============================
                     SizedBox(
                       height: 52,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFFDC2626),
                           side: const BorderSide(
-                            color: Color(0xFFFCA5A5),
-                          ),
+                              color: Color(0xFFFCA5A5)),
                           backgroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                              borderRadius: BorderRadius.circular(14)),
                         ),
                         onPressed: () => _logout(context),
                         icon: const Icon(Icons.logout),
-                        label: const Text(
-                          'Keluar dari Akun',
-                          style: TextStyle(fontWeight: FontWeight.w600),
-                        ),
+                        label: const Text('Keluar dari Akun',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
-                    // ============================
-                    // FOOTER
-                    // ============================
-                    const Text(
-                      'FasPro v1.0.0',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.muted,
-                      ),
-                    ),
+                    const Text('FasPro v1.0.0',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12, color: AppColors.muted)),
                     const SizedBox(height: 8),
                   ],
                 );
@@ -252,39 +198,24 @@ class AdminProfilePage extends StatelessWidget {
     );
   }
 
-  // ==========================================
-  // KOMPONEN
-  // ==========================================
-
-  Widget _heading(String text) {
-    return Text(
-      text,
+  Widget _heading(String text) => Text(text,
       style: const TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w700,
-        color: AppColors.ink,
-      ),
-    );
-  }
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink));
 
-  Widget _panel(Widget child) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.lightGreen),
-      ),
-      child: child,
-    );
-  }
+  Widget _panel(Widget child) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.lightGreen),
+        ),
+        child: child,
+      );
 
-  Widget _accountMenu(
-    IconData icon,
-    String title,
-    VoidCallback onTap,
-  ) {
+  Widget _accountMenu(IconData icon, String title, VoidCallback onTap) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Container(
@@ -295,39 +226,26 @@ class AdminProfilePage extends StatelessWidget {
         ),
         child: Icon(icon, color: AppColors.primary, size: 21),
       ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: AppColors.muted,
-      ),
+      title: Text(title,
+          style: const TextStyle(
+              fontSize: 14, fontWeight: FontWeight.w500)),
+      trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
       onTap: onTap,
     );
   }
 
-  Future<void> _info(
-    BuildContext context,
-    String title,
-    String content,
-  ) async {
+  Future<void> _info(BuildContext context, String title, String content) async {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(title),
         content: Text(content),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
-          ),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup')),
         ],
       ),
     );
@@ -337,21 +255,18 @@ class AdminProfilePage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Keluar dari Akun?'),
         content: const Text(
-          'Apakah kamu yakin ingin keluar dari akun admin?',
-        ),
+            'Apakah kamu yakin ingin keluar dari akun admin?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal')),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -360,15 +275,11 @@ class AdminProfilePage extends StatelessWidget {
         ],
       ),
     );
-
     if (confirmed != true || !context.mounted) return;
-
     try {
       await AuthService().logout();
     } catch (e) {
-      if (context.mounted) {
-        _info(context, 'Gagal Keluar', '$e');
-      }
+      if (context.mounted) _info(context, 'Gagal Keluar', '$e');
     }
   }
 }

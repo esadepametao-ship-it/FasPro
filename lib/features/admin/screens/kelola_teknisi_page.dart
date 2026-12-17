@@ -11,6 +11,7 @@ class KelolaTeknisiPage extends StatelessWidget {
     final service = AdminService();
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.primaryDark,
         foregroundColor: AppColors.white,
@@ -42,7 +43,7 @@ class KelolaTeknisiPage extends StatelessWidget {
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
             itemCount: docs.length,
             itemBuilder: (context, i) {
               final doc = docs[i];
@@ -62,10 +63,9 @@ class KelolaTeknisiPage extends StatelessWidget {
                   ],
                 ),
                 child: ListTile(
-                  leading: CircleAvatar(
+                  leading: const CircleAvatar(
                     backgroundColor: AppColors.lightGreen,
-                    child: Icon(Icons.engineering,
-                        color: AppColors.primary),
+                    child: Icon(Icons.engineering, color: AppColors.primary),
                   ),
                   title: Text(d['nama'] ?? d['name'] ?? 'Tanpa Nama',
                       style: const TextStyle(
@@ -129,62 +129,107 @@ class KelolaTeknisiPage extends StatelessWidget {
     final emailCtrl = TextEditingController(text: data?['email'] ?? '');
     final nimCtrl = TextEditingController(text: data?['nim'] ?? '');
     final hpCtrl = TextEditingController(text: data?['noHp'] ?? '');
+    final passCtrl = TextEditingController();
     final isEdit = doc != null;
 
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(isEdit ? 'Edit Teknisi' : 'Tambah Teknisi'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                  controller: namaCtrl,
-                  decoration: const InputDecoration(labelText: 'Nama')),
-              TextField(
-                  controller: emailCtrl,
-                  decoration: const InputDecoration(labelText: 'Email')),
-              TextField(
-                  controller: nimCtrl,
-                  decoration: const InputDecoration(labelText: 'NIM / NIP')),
-              TextField(
-                  controller: hpCtrl,
-                  decoration: const InputDecoration(labelText: 'No HP')),
+      builder: (_) => StatefulBuilder(
+        builder: (context, setStateDialog) {
+          bool obscure = true;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            title: Text(isEdit ? 'Edit Teknisi' : 'Tambah Teknisi'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                      controller: namaCtrl,
+                      decoration: const InputDecoration(labelText: 'Nama')),
+                  TextField(
+                      controller: emailCtrl,
+                      decoration: const InputDecoration(labelText: 'Email')),
+                  TextField(
+                      controller: nimCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'NIM / NIP')),
+                  TextField(
+                      controller: hpCtrl,
+                      decoration: const InputDecoration(labelText: 'No HP')),
+                  if (!isEdit)
+                    TextField(
+                      controller: passCtrl,
+                      obscureText: obscure,
+                      decoration: InputDecoration(
+                        labelText: 'Password (min 6)',
+                        suffixIcon: IconButton(
+                          icon: Icon(obscure
+                              ? Icons.visibility_off
+                              : Icons.visibility),
+                          onPressed: () {
+                            setStateDialog(() => obscure = !obscure);
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Batal')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  final nama = namaCtrl.text.trim();
+                  final email = emailCtrl.text.trim();
+                  final nim = nimCtrl.text.trim();
+                  final hp = hpCtrl.text.trim();
+                  final pass = passCtrl.text.trim();
+                  if (nama.isEmpty || email.isEmpty) return;
+                  if (isEdit) {
+                    await service.editTeknisi(doc!.id, {
+                      'nama': nama,
+                      'email': email,
+                      'nim': nim,
+                      'noHp': hp,
+                    });
+                    if (context.mounted) Navigator.pop(context);
+                  } else {
+                    if (pass.length < 6) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Password minimal 6 karakter')),
+                      );
+                      return;
+                    }
+                    await service.tambahTeknisi(
+                      nama: nama,
+                      email: email,
+                      nim: nim,
+                      noHp: hp,
+                    );
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Data teknisi berhasil ditambahkan.'),
+                        ),
+                      );
+                    }
+                  }
+                },
+                child: Text(isEdit ? 'Simpan' : 'Tambah'),
+              ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary),
-            onPressed: () async {
-              final nama = namaCtrl.text.trim();
-              final email = emailCtrl.text.trim();
-              final nim = nimCtrl.text.trim();
-              final hp = hpCtrl.text.trim();
-              if (nama.isEmpty || email.isEmpty) return;
-              if (isEdit) {
-                await service.editTeknisi(doc!.id, {
-                  'nama': nama,
-                  'email': email,
-                  'nim': nim,
-                  'noHp': hp,
-                });
-              } else {
-                await service.tambahTeknisi(
-                    nama: nama, email: email, nim: nim, noHp: hp);
-              }
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: Text(isEdit ? 'Simpan' : 'Tambah'),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
