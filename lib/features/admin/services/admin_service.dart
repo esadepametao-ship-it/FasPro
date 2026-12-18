@@ -2,6 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../activity_logs/services/log_service.dart';
 import '../../notifications/services/notification_service.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:faspro/firebase_options.dart';
+
 class AdminService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final LogService _log = LogService();
@@ -10,7 +14,17 @@ class AdminService {
   Stream<QuerySnapshot> getAllLaporan() {
     return _db.collection('reports').snapshots();
   }
+  static Future<FirebaseApp>? _technicianApp;
 
+Future<FirebaseAuth> _getTechnicianAuth() async {
+  _technicianApp ??= Firebase.initializeApp(
+    name: 'TechnicianCreator',
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  final app = await _technicianApp!;
+  return FirebaseAuth.instanceFor(app: app);
+}
   // ===== KELOLA TEKNISI =====
   Stream<QuerySnapshot> getTeknisiStream() {
     return _db
@@ -20,27 +34,43 @@ class AdminService {
   }
 
   Future<void> tambahTeknisi({
-    required String nama,
-    required String email,
-    required String nim,
-    required String noHp,
-  }) async {
-    await _db.collection('users').add({
-      'nama': nama,
-      'email': email,
-      'nim': nim,
-      'noHp': noHp,
+  required String nama,
+  required String email,
+  required String nim,
+  required String noHp,
+  required String password,
+}) async {
+  final auth = await _getTechnicianAuth();
+
+  final credential = await auth.createUserWithEmailAndPassword(
+    email: email.trim().toLowerCase(),
+    password: password,
+  );
+
+  final user = credential.user!;
+
+  try {
+    await _db.collection('users').doc(user.uid).set({
+      'uid': user.uid,
+      'nama': nama.trim(),
+      'email': email.trim().toLowerCase(),
+      'nim': nim.trim(),
+      'noHp': noHp.trim(),
       'role': 'teknisi',
       'isActive': true,
       'createdAt': FieldValue.serverTimestamp(),
     });
+
     await _log.catatLog(
       aksi: 'Tambah Teknisi',
       laporanId: '-',
       detail: 'Menambah teknisi $nama ($email).',
     );
+  } catch (e) {
+    await user.delete();
+    rethrow;
   }
-
+}
   Future<void> editTeknisi(String uid, Map<String, dynamic> data) async {
     await _db.collection('users').doc(uid).update(data);
     await _log.catatLog(

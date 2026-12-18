@@ -224,11 +224,12 @@ class KelolaTeknisiPage extends StatelessWidget {
                       return;
                     }
                     await service.tambahTeknisi(
-                      nama: nama,
-                      email: email,
-                      nim: nim,
-                      noHp: hp,
-                    );
+                        nama: nama,
+                        email: email,
+                        nim: nim,
+                        noHp: hp,
+                        password: pass,
+                      );
                     if (context.mounted) {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(

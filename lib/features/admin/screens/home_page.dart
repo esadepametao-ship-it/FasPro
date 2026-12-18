@@ -249,8 +249,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
               return judulA.toLowerCase().compareTo(judulB.toLowerCase());
             }
 
-            final waktuA = dataA['dibuatPada'] ?? dataA['created_at'];
-            final waktuB = dataB['dibuatPada'] ?? dataB['created_at'];
+            final waktuA = dataA['createdAt'] ??
+                dataA['dibuatPada'] ??
+                dataA['created_at'];
+
+            final waktuB = dataB['createdAt'] ??
+                dataB['dibuatPada'] ??
+                dataB['created_at'];
 
             final tanggalA = _asDateTime(waktuA);
             final tanggalB = _asDateTime(waktuB);
@@ -503,7 +508,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
                                   .toString();
                           final ruangan = (data['ruangan'] ?? '-').toString();
                           final waktu = _formatTanggal(
-                            data['dibuatPada'] ?? data['created_at'],
+                            data['createdAt'] ??
+                                data['dibuatPada'] ??
+                                data['created_at'],
                           );
 
                           return Container(
