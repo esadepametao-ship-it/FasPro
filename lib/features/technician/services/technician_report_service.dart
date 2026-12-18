@@ -64,6 +64,7 @@ class TechnicianReportService {
   }
 
   // Mengambil detail laporan secara realtime.
+  
   Stream<TechnicianReport?> streamReport(String id) {
     return _reports.doc(id).snapshots().map((document) {
       if (!document.exists) return null;

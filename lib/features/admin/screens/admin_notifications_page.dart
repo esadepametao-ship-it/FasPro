@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:faspro/core/theme/app_colors.dart';
 import 'package:faspro/features/notifications/models/notification_model.dart';
 import 'package:faspro/features/notifications/services/notification_service.dart';
+import 'admin_detail_laporan_page.dart';
 
 class AdminNotificationsPage extends StatefulWidget {
   const AdminNotificationsPage({super.key});
@@ -164,11 +165,45 @@ class _AdminNotificationsPageState extends State<AdminNotificationsPage> {
                                   ),
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(16),
-                                    onTap: () async {
-                                      if (!n.isRead) {
-                                        await service.markAsRead(n.id);
-                                      }
-                                    },
+                                   
+onTap: () async {
+  try {
+    // Tandai notifikasi sudah dibaca
+    if (!n.isRead) {
+      await service.markAsRead(n.id);
+    }
+
+    if (!mounted) return;
+
+    // Buka detail laporan
+    if (n.reportId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ID laporan tidak ditemukan.'),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AdminDetailLaporanPage(
+          laporanId: n.reportId,
+        ),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Gagal membuka laporan: $e'),
+      ),
+    );
+  }
+},
+
                                     child: Padding(
                                       padding: const EdgeInsets.all(18),
                                       child: Row(

@@ -1022,17 +1022,41 @@ class _TechnicianHomeScreenState
               const Divider(),
 
               _accountMenu(
-                Icons.notifications_outlined,
-                'Notifikasi',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const NotificationPage(),
-                    ),
-                  );
-                },
+  Icons.notifications_outlined,
+  'Notifikasi',
+  () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NotificationPage(
+          onOpenNotification: (item) async {
+            final report = await TechnicianReportService()
+                .streamReport(item.reportId)
+                .first;
+
+            if (!mounted) return;
+
+            if (report == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Tugas tidak ditemukan atau bukan milik kamu.'),
+                ),
+              );
+              return;
+            }
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TaskDetailScreen(report: report),
               ),
+            );
+          },
+        ),
+      ),
+    );
+  },
+),
 
               const Divider(),
 
