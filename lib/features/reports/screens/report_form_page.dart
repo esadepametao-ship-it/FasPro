@@ -210,14 +210,67 @@ class _ReportFormPageState extends State<ReportFormPage> {
     super.dispose();
   }
 
-  // Memilih foto dari galeri.
-  Future<void> _pickImage() async {
+  // Menampilkan pilihan sumber foto: kamera atau galeri.
+  Future<void> _showImageSourceDialog() async {
+    if (_isSubmitting) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (bottomSheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Pilih Sumber Foto',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  leading: const Icon(
+                    Icons.camera_alt_outlined,
+                    color: primaryColor,
+                  ),
+                  title: const Text('Ambil dari Kamera'),
+                  onTap: () {
+                    Navigator.pop(bottomSheetContext);
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.photo_library_outlined,
+                    color: primaryColor,
+                  ),
+                  title: const Text('Pilih dari Galeri'),
+                  onTap: () {
+                    Navigator.pop(bottomSheetContext);
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Mengambil foto dari kamera atau galeri.
+  Future<void> _pickImage(ImageSource source) async {
     if (_isSubmitting) return;
 
     try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-      );
+      final XFile? image = await _imagePicker.pickImage(source: source);
 
       if (!mounted || image == null) return;
 
@@ -251,7 +304,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal memilih foto: $e'),
+          content: Text('Gagal mengambil foto: $e'),
           backgroundColor: Colors.red,
         ),
       );
@@ -424,18 +477,40 @@ class _ReportFormPageState extends State<ReportFormPage> {
                     ),
                     const SizedBox(height: 5),
                     const Text(
-                      'Format foto dari galeri. Maksimal 5 MB.',
+                      'Format foto dari kamera atau galeri. Maksimal 5 MB.',
                       style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                     const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed: _isSubmitting ? null : _pickImage,
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text('Pilih Foto'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: primaryColor,
-                        side: const BorderSide(color: primaryColor),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _pickImage(ImageSource.camera),
+                            icon: const Icon(Icons.camera_alt_outlined),
+                            label: const Text('Kamera'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: primaryColor,
+                              side: const BorderSide(color: primaryColor),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _pickImage(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: const Text('Galeri'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: primaryColor,
+                              side: const BorderSide(color: primaryColor),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 )
@@ -495,7 +570,9 @@ class _ReportFormPageState extends State<ReportFormPage> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: _isSubmitting ? null : _pickImage,
+                            onPressed: _isSubmitting
+                                ? null
+                                : () => _showImageSourceDialog(),
                             icon: const Icon(Icons.refresh),
                             label: const Text('Ganti Foto'),
                             style: OutlinedButton.styleFrom(
@@ -618,13 +695,12 @@ class _ReportFormPageState extends State<ReportFormPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          'Buat Laporan',
-          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.white),
-        ),
-        backgroundColor: darkColor,
-        foregroundColor: AppColors.white,
+        title: null,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        iconTheme: const IconThemeData(color: Colors.black),
         elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
