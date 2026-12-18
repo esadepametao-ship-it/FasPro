@@ -6,7 +6,12 @@ import '../screens/notification_page.dart';
 import '../services/notification_service.dart';
 
 class NotificationBadge extends StatefulWidget {
-  const NotificationBadge({super.key});
+  final VoidCallback? onPressed;
+
+  const NotificationBadge({
+    super.key,
+    this.onPressed,
+  });
 
   @override
   State<NotificationBadge> createState() =>
@@ -42,7 +47,7 @@ class _NotificationBadgeState
               ? 'Notifikasi (jumlah belum tersedia)'
               : 'Notifikasi',
 
-          onPressed: () {
+          onPressed: widget.onPressed ?? () {
             Navigator.push(
               context,
               MaterialPageRoute(

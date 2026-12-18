@@ -22,60 +22,45 @@ class ProfilePage extends StatelessWidget {
     }
   }
 
-  // Logout
-
-Future<void> _logout(BuildContext context) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Keluar?'),
-      content: const Text(
-        'Kamu harus masuk lagi untuk memakai FasPro.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () =>
-              Navigator.pop(dialogContext, false),
-          child: const Text('Batal'),
+  Future<void> _logout(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Keluar?'),
+        content: const Text(
+          'Kamu harus masuk lagi untuk memakai FasPro.',
         ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.pop(dialogContext, true),
-          child: const Text('Keluar'),
-        ),
-      ],
-    ),
-  );
-
-  if (ok != true || !context.mounted) return;
-
-  final navigator = Navigator.of(
-    context,
-    rootNavigator: true,
-  );
-
-  try {
-    await AuthService().logout();
-
-    if (!navigator.mounted) return;
-
-    // Kembali ke route utama tanpa menghapus AuthGate.
-    navigator.popUntil((route) => route.isFirst);
-  } catch (e) {
-    if (!context.mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Gagal keluar dari akun: $e'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Keluar'),
+          ),
+        ],
       ),
     );
-  }
-}
 
-  // Perbarui kata sandi
+    if (ok != true || !context.mounted) return;
+
+    final navigator = Navigator.of(context, rootNavigator: true);
+
+    try {
+      await AuthService().logout();
+      if (!navigator.mounted) return;
+      navigator.popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal keluar dari akun: $e')),
+      );
+    }
+  }
+
   Future<void> _changePassword(BuildContext context) async {
     final user = FirebaseAuth.instance.currentUser;
-
     if (user == null) return;
 
     final hasPassword = user.providerData.any(
@@ -100,7 +85,6 @@ Future<void> _logout(BuildContext context) async {
           ],
         ),
       );
-
       return;
     }
 
@@ -112,28 +96,17 @@ Future<void> _logout(BuildContext context) async {
 
     if (success == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kata sandi berhasil diperbarui.'),
-        ),
+        const SnackBar(content: Text('Kata sandi berhasil diperbarui.')),
       );
     }
   }
 
-  // Pengaturan notifikasi
-  Future<void> _notificationSettings(
-    BuildContext context,
-    String uid,
-  ) async {
+  Future<void> _notificationSettings(BuildContext context, String uid) async {
     try {
-      final ref = FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid);
-
+      final ref = FirebaseFirestore.instance.collection('users').doc(uid);
       final doc = await ref.get();
 
-      bool enabled =
-          doc.data()?['notifikasiAktif'] as bool? ?? true;
-
+      bool enabled = doc.data()?['notifikasiAktif'] as bool? ?? true;
       if (!context.mounted) return;
 
       final result = await showDialog<bool>(
@@ -152,20 +125,16 @@ Future<void> _logout(BuildContext context) async {
                   ),
                   value: enabled,
                   onChanged: (value) {
-                    setDialogState(() {
-                      enabled = value;
-                    });
+                    setDialogState(() => enabled = value);
                   },
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () =>
-                        Navigator.pop(dialogContext),
+                    onPressed: () => Navigator.pop(dialogContext),
                     child: const Text('Batal'),
                   ),
                   FilledButton(
-                    onPressed: () =>
-                        Navigator.pop(dialogContext, enabled),
+                    onPressed: () => Navigator.pop(dialogContext, enabled),
                     child: const Text('Simpan'),
                   ),
                 ],
@@ -177,28 +146,16 @@ Future<void> _logout(BuildContext context) async {
 
       if (result == null) return;
 
-      await ref.update({
-        'notifikasiAktif': result,
-      });
-
+      await ref.update({'notifikasiAktif': result});
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Pengaturan notifikasi berhasil disimpan.',
-          ),
-        ),
+        const SnackBar(content: Text('Pengaturan notifikasi berhasil disimpan.')),
       );
     } catch (e) {
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Gagal menyimpan pengaturan notifikasi.',
-          ),
-        ),
+        const SnackBar(content: Text('Gagal menyimpan pengaturan notifikasi.')),
       );
     }
   }
@@ -207,90 +164,62 @@ Future<void> _logout(BuildContext context) async {
   Widget build(BuildContext context) {
     final uid = AuthService().currentUser?.uid;
 
-    if (uid == null) {
-      return const LoginPage();
-    }
+    if (uid == null) return const LoginPage();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
       body: StreamBuilder<AppUser?>(
         stream: ProfileService().watchProfile(uid),
-          builder: (context, snapshot) {
-            if (FirebaseAuth.instance.currentUser == null) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
-            }
-
-            // Kode sebelumnya tetap dilanjutkan di sini.
+        builder: (context, snapshot) {
+          if (FirebaseAuth.instance.currentUser == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Gagal memuat profil.'),
-            );
+            return const Center(child: Text('Gagal memuat profil.'));
           }
 
           final user = snapshot.data;
-
           if (user == null) {
-            return const Center(
-              child: Text('Data profil tidak ditemukan.'),
-            );
+            return const Center(child: Text('Data profil tidak ditemukan.'));
           }
 
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              // Foto profil
               Center(
                 child: CircleAvatar(
                   radius: 48,
-                  backgroundImage: user.fotoUrl != null &&
-                          user.fotoUrl!.isNotEmpty
-                      ? NetworkImage(user.fotoUrl!)
-                      : null,
-                  child: user.fotoUrl == null ||
-                          user.fotoUrl!.isEmpty
+                  backgroundImage:
+                      user.fotoUrl != null && user.fotoUrl!.isNotEmpty
+                          ? NetworkImage(user.fotoUrl!)
+                          : null,
+                  child: user.fotoUrl == null || user.fotoUrl!.isEmpty
                       ? Text(
-                          user.nama.isNotEmpty
-                              ? user.nama[0].toUpperCase()
-                              : '?',
+                          user.nama.isNotEmpty ? user.nama[0].toUpperCase() : '?',
                           style: const TextStyle(fontSize: 32),
                         )
                       : null,
                 ),
               ),
-
               const SizedBox(height: 12),
-
               Center(
                 child: Text(
                   user.nama,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-
               const SizedBox(height: 6),
-
-              Center(
-                child: Chip(
-                  label: Text(_roleLabel(user.role)),
-                ),
-              ),
-
+              Center(child: Chip(label: Text(_roleLabel(user.role)))),
               const SizedBox(height: 24),
-
               Text(
                 'Informasi Akun',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
-
               const SizedBox(height: 10),
-
-              // Informasi akun
               Card(
                 child: Column(
                   children: [
@@ -302,23 +231,12 @@ Future<void> _logout(BuildContext context) async {
                       ),
                       const Divider(height: 1),
                     ],
-
-                    const Divider(height: 1),
-
-
-                    const Divider(height: 1),
-
-                    // Tambahan role pengguna
                     ListTile(
-                      leading: const Icon(
-                        Icons.verified_user_outlined,
-                      ),
+                      leading: const Icon(Icons.verified_user_outlined),
                       title: const Text('Role Pengguna'),
                       subtitle: Text(_roleLabel(user.role)),
                     ),
-
                     const Divider(height: 1),
-
                     ListTile(
                       leading: const Icon(Icons.email_outlined),
                       title: const Text('Email'),
@@ -327,20 +245,15 @@ Future<void> _logout(BuildContext context) async {
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
-
               Text(
                 'Pengaturan',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
               ),
-
               const SizedBox(height: 10),
-
-              // Menu pengaturan
               Card(
                 child: Column(
                   children: [
@@ -352,41 +265,29 @@ Future<void> _logout(BuildContext context) async {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                EditProfilePage(user: user),
+                            builder: (_) => EditProfilePage(user: user),
                           ),
                         );
                       },
                     ),
-
                     const Divider(height: 1),
-
                     ListTile(
                       leading: const Icon(Icons.lock_outline),
                       title: const Text('Perbarui Kata Sandi'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _changePassword(context),
                     ),
-
                     const Divider(height: 1),
-
                     ListTile(
-                      leading: const Icon(
-                        Icons.notifications_outlined,
-                      ),
+                      leading: const Icon(Icons.notifications_outlined),
                       title: const Text('Pengaturan Notifikasi'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _notificationSettings(
-                        context,
-                        uid,
-                      ),
+                      onTap: () => _notificationSettings(context, uid),
                     ),
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
-
               OutlinedButton.icon(
                 onPressed: () => _logout(context),
                 style: OutlinedButton.styleFrom(
@@ -405,21 +306,16 @@ Future<void> _logout(BuildContext context) async {
   }
 }
 
-// Dialog perbarui kata sandi
 class _ChangePasswordDialog extends StatefulWidget {
   final User user;
 
-  const _ChangePasswordDialog({
-    required this.user,
-  });
+  const _ChangePasswordDialog({required this.user});
 
   @override
-  State<_ChangePasswordDialog> createState() =>
-      _ChangePasswordDialogState();
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
 }
 
-class _ChangePasswordDialogState
-    extends State<_ChangePasswordDialog> {
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   final _formKey = GlobalKey<FormState>();
 
   final _oldPassword = TextEditingController();
@@ -443,11 +339,9 @@ class _ChangePasswordDialogState
 
   Future<void> _save() async {
     if (_loading) return;
-
     if (!_formKey.currentState!.validate()) return;
 
     final email = widget.user.email;
-
     if (email == null) {
       setState(() => _error = 'Email tidak tersedia.');
       return;
@@ -463,56 +357,38 @@ class _ChangePasswordDialogState
         email: email,
         password: _oldPassword.text,
       );
-
-      await widget.user.reauthenticateWithCredential(
-        credential,
-      );
-
-      await widget.user.updatePassword(
-        _newPassword.text,
-      );
-
+      await widget.user.reauthenticateWithCredential(credential);
+      await widget.user.updatePassword(_newPassword.text);
       if (!mounted) return;
-
       Navigator.pop(context, true);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-
       String message;
-
       switch (e.code) {
         case 'wrong-password':
         case 'invalid-credential':
           message = 'Kata sandi lama tidak sesuai.';
           break;
-
         case 'weak-password':
           message = 'Kata sandi baru terlalu lemah.';
           break;
-
         case 'too-many-requests':
           message = 'Terlalu banyak percobaan. Coba lagi nanti.';
           break;
-
         case 'network-request-failed':
           message = 'Periksa koneksi internet kamu.';
           break;
-
         default:
           message = 'Gagal memperbarui kata sandi.';
       }
-
       setState(() => _error = message);
     } catch (_) {
       if (!mounted) return;
-
       setState(() {
         _error = 'Terjadi kesalahan. Silakan coba kembali.';
       });
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -535,11 +411,9 @@ class _ChangePasswordDialogState
         prefixIcon: const Icon(Icons.lock_outline),
         suffixIcon: IconButton(
           onPressed: toggle,
-          icon: Icon(
-            hidden
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-          ),
+          icon: Icon(hidden
+              ? Icons.visibility_off_outlined
+              : Icons.visibility_outlined),
         ),
         border: const OutlineInputBorder(),
       ),
@@ -562,67 +436,47 @@ class _ChangePasswordDialogState
                   controller: _oldPassword,
                   label: 'Kata sandi lama',
                   hidden: _hideOld,
-                  toggle: () => setState(
-                    () => _hideOld = !_hideOld,
-                  ),
+                  toggle: () => setState(() => _hideOld = !_hideOld),
                   validator: (v) {
                     if (v == null || v.isEmpty) {
                       return 'Masukkan kata sandi lama';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 16),
-
                 _passwordField(
                   controller: _newPassword,
                   label: 'Kata sandi baru',
                   hidden: _hideNew,
-                  toggle: () => setState(
-                    () => _hideNew = !_hideNew,
-                  ),
+                  toggle: () => setState(() => _hideNew = !_hideNew),
                   validator: (v) {
                     if (v == null || v.length < 8) {
                       return 'Minimal 8 karakter';
                     }
-
                     if (v == _oldPassword.text) {
                       return 'Gunakan kata sandi berbeda';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 16),
-
                 _passwordField(
                   controller: _confirmPassword,
                   label: 'Konfirmasi kata sandi',
                   hidden: _hideConfirm,
-                  toggle: () => setState(
-                    () => _hideConfirm = !_hideConfirm,
-                  ),
+                  toggle: () => setState(() => _hideConfirm = !_hideConfirm),
                   validator: (v) {
                     if (v != _newPassword.text) {
                       return 'Kata sandi tidak sama';
                     }
-
                     return null;
                   },
                 ),
-
                 if (_error != null) ...[
                   const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: Colors.red,
-                      fontSize: 12,
-                    ),
-                  ),
+                  Text(_error!,
+                      style: const TextStyle(color: Colors.red, fontSize: 12)),
                 ],
               ],
             ),
@@ -630,21 +484,16 @@ class _ChangePasswordDialogState
         ),
         actions: [
           TextButton(
-            onPressed: _loading
-                ? null
-                : () => Navigator.pop(context),
+            onPressed: _loading ? null : () => Navigator.pop(context),
             child: const Text('Batal'),
           ),
-
           FilledButton(
             onPressed: _loading ? null : _save,
             child: _loading
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Text('Simpan'),
           ),

@@ -13,7 +13,10 @@ class AdminService {
 
   // ===== KELOLA TEKNISI =====
   Stream<QuerySnapshot> getTeknisiStream() {
-    return _db.collection('users').where('role', isEqualTo: 'teknisi').snapshots();
+    return _db
+        .collection('users')
+        .where('role', isEqualTo: 'teknisi')
+        .snapshots();
   }
 
   Future<void> tambahTeknisi({
@@ -94,6 +97,7 @@ class AdminService {
     await _db.collection('reports').doc(laporanId).update({
       'status': 'ditolak',
       'alasanPenolakan': alasan,
+      'alasan_penolakan': alasan,
       'diperbaruiPada': FieldValue.serverTimestamp(),
     });
 
@@ -152,13 +156,20 @@ class AdminService {
   }
 
   Future<List<Map<String, dynamic>>> getDaftarTeknisi() async {
-    final snap = await _db.collection('users')
+    final snap = await _db
+        .collection('users')
         .where('role', isEqualTo: 'teknisi')
         .get();
-    return snap.docs.map((d) {
+    final list = snap.docs.map((d) {
       final data = d.data();
       data['id'] = d.id;
       return data;
     }).toList();
+    list.sort((a, b) {
+      final na = (a['nama'] ?? a['name'] ?? '').toString().toLowerCase();
+      final nb = (b['nama'] ?? b['name'] ?? '').toString().toLowerCase();
+      return na.compareTo(nb);
+    });
+    return list;
   }
 }
