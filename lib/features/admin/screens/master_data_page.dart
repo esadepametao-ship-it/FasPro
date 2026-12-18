@@ -17,7 +17,7 @@ class _MasterDataPageState extends State<MasterDataPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
   }
 
   @override
@@ -27,61 +27,84 @@ class _MasterDataPageState extends State<MasterDataPage>
   }
 
   // Membuat ID otomatis berurutan tanpa menimpa dokumen lama.
- Future<String> _simpanDataBerurutan({
+
+Future<String> _simpanDataBerurutan({
   required String koleksi,
   required Map<String, dynamic> data,
 }) async {
-  final counterRef =
-      _db.collection('master_data_counters').doc(koleksi);
+  final nama = data['nama'].toString().trim();
 
-  return _db.runTransaction<String>((transaction) async {
-    final counterSnapshot = await transaction.get(counterRef);
+  final id = nama
+      .toLowerCase()
+      .replaceAll(RegExp(r'\s+'), '_')
+      .replaceAll(RegExp(r'[^a-z0-9_-]'), '');
 
-    int nomor = counterSnapshot.exists
-        ? (counterSnapshot.data()?['lastNumber'] as num?)?.toInt() ?? 0
-        : 0;
+  final dataRef = _db.collection(koleksi).doc(id);
 
-    DocumentReference<Map<String, dynamic>> dataRef;
+  final existing = await dataRef.get();
 
-    while (true) {
-      nomor++;
+  if (existing.exists) {
+    throw Exception('Data dengan nama tersebut sudah ada.');
+  }
 
-      final id = '${koleksi}_$nomor';
-      dataRef = _db.collection(koleksi).doc(id);
+  await dataRef.set(data);
 
-      final existing = await transaction.get(dataRef);
-
-      if (!existing.exists) break;
-    }
-
-    transaction.set(dataRef, data);
-
-    transaction.set(counterRef, {
-      'lastNumber': nomor,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    return dataRef.id;
-  });
+  return dataRef.id;
 }
 
-  Future<void> _tambahData({
-    required String koleksi,
-    required String judul,
-    required bool perluGedung,
-  }) async {
-    final namaController = TextEditingController();
-    String? gedungId;
 
-    try {
-      final hasil = await showDialog<bool>(
-        context: context,
-        builder: (context) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) {
-              return AlertDialog(
-                title: Text('Tambah $judul'),
-                content: Column(
+Future<void> _tambahData({
+  required String koleksi,
+  required String judul,
+}) async {
+  final namaController = TextEditingController();
+
+  String? fakultasId;
+  String? gedungId;
+  String? lantaiId;
+
+  try {
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> pilihan = [];
+
+    // Ambil data induk sesuai jenis data yang ditambahkan.
+    if (koleksi == 'gedung') {
+      final hasil = await _db.collection('fakultas').get();
+      pilihan = hasil.docs;
+    } else if (koleksi == 'lantai') {
+      final hasil = await _db.collection('gedung').get();
+      pilihan = hasil.docs;
+    } else if (koleksi == 'ruangan') {
+      final hasil = await _db.collection('lantai').get();
+      pilihan = hasil.docs;
+    }
+
+    if (!mounted) return;
+
+    if (['gedung', 'lantai', 'ruangan'].contains(koleksi) &&
+        pilihan.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            koleksi == 'gedung'
+                ? 'Tambahkan fakultas terlebih dahulu.'
+                : koleksi == 'lantai'
+                    ? 'Tambahkan gedung terlebih dahulu.'
+                    : 'Tambahkan lantai terlebih dahulu.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final hasil = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text('Tambah $judul'),
+              content: SingleChildScrollView(
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
@@ -91,98 +114,121 @@ class _MasterDataPageState extends State<MasterDataPage>
                         border: const OutlineInputBorder(),
                       ),
                     ),
-                    if (perluGedung) ...[
+
+                    if (koleksi == 'gedung' ||
+                        koleksi == 'lantai' ||
+                        koleksi == 'ruangan') ...[
                       const SizedBox(height: 12),
-                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                        stream: _db.collection('gedung').snapshots(),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) {
-                            return const CircularProgressIndicator();
-                          }
 
-                          final gedung = snapshot.data!.docs;
-
-                          if (gedung.isEmpty) {
-                            return const Text(
-                              'Tambahkan gedung terlebih dahulu.',
-                            );
-                          }
-
-                          return DropdownButtonFormField<String>(
-                            initialValue: gedungId,
-                            decoration: const InputDecoration(
-                              labelText: 'Pilih Gedung',
-                              border: OutlineInputBorder(),
+                      DropdownButtonFormField<String>(
+                        initialValue: koleksi == 'gedung'
+                            ? fakultasId
+                            : koleksi == 'lantai'
+                                ? gedungId
+                                : lantaiId,
+                        decoration: InputDecoration(
+                          labelText: koleksi == 'gedung'
+                              ? 'Pilih Fakultas'
+                              : koleksi == 'lantai'
+                                  ? 'Pilih Gedung'
+                                  : 'Pilih Lantai',
+                          border: const OutlineInputBorder(),
+                        ),
+                        items: pilihan.map((doc) {
+                          return DropdownMenuItem<String>(
+                            value: doc.id,
+                            child: Text(
+                              doc.data()['nama']?.toString() ?? '-',
                             ),
-                            items: gedung.map((doc) {
-                              final data = doc.data();
-
-                              return DropdownMenuItem<String>(
-                                value: doc.id,
-                                child: Text(data['nama'] ?? '-'),
-                              );
-                            }).toList(),
-                            onChanged: (value) {
-                              setDialogState(() {
-                                gedungId = value;
-                              });
-                            },
                           );
+                        }).toList(),
+                        onChanged: (value) {
+                          setDialogState(() {
+                            if (koleksi == 'gedung') {
+                              fakultasId = value;
+                            } else if (koleksi == 'lantai') {
+                              gedungId = value;
+                            } else {
+                              lantaiId = value;
+                            }
+                          });
                         },
                       ),
                     ],
                   ],
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Batal'),
-                  ),
-                  ElevatedButton(
-                    onPressed: () {
-                      if (namaController.text.trim().isEmpty) return;
-                      if (perluGedung && gedungId == null) return;
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      Navigator.pop(dialogContext, false),
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (namaController.text.trim().isEmpty) {
+                      return;
+                    }
 
-                      Navigator.pop(context, true);
-                    },
-                    child: const Text('Simpan'),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
+                    if (koleksi == 'gedung' && fakultasId == null) {
+                      return;
+                    }
 
-      if (hasil != true) return;
+                    if (koleksi == 'lantai' && gedungId == null) {
+                      return;
+                    }
+                    if (koleksi == 'ruangan' && lantaiId == null) {
+                      return;
+                    }
 
-      final data = <String, dynamic>{
+                    Navigator.pop(dialogContext, true);
+                  },
+                  child: const Text('Simpan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (hasil != true) return;
+
+    final data = <String, dynamic>{
   'nama': namaController.text.trim(),
-  'dibuatPada': FieldValue.serverTimestamp(),
 };
 
-if (perluGedung) {
-  data['gedungId'] = gedungId;
-}
+    if (koleksi == 'gedung') {
+      data['fakultasId'] = fakultasId;
+    } else if (koleksi == 'lantai') {
+      data['gedungId'] = gedungId;
+    } else if (koleksi == 'ruangan') {
+      data['lantaiId'] = lantaiId;
 
-final idBaru = await _simpanDataBerurutan(
-  koleksi: koleksi,
-  data: data,
-);
+      final lantaiDoc =
+          pilihan.firstWhere((doc) => doc.id == lantaiId);
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$judul berhasil ditambahkan dengan ID $idBaru.'),
-          ),
-        );
-      }
-    } catch (e) {
-      _pesanError(e);
-    } finally {
-      namaController.dispose();
+      data['gedungId'] = lantaiDoc.data()['gedungId'];
     }
-  }
+
+    final idBaru = await _simpanDataBerurutan(
+      koleksi: koleksi,
+      data: data,
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '$judul berhasil ditambahkan dengan ID $idBaru.',
+          ),
+        ),
+      );
+    }
+  } catch (e) {
+    _pesanError(e);
+  } 
+}
 
   Future<void> _hapusData(String koleksi, String id, String nama) async {
     final konfirmasi = await showDialog<bool>(
@@ -230,8 +276,16 @@ final idBaru = await _simpanDataBerurutan(
       stream: _db.collection(koleksi).orderBy('nama').snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(child: Text('Gagal memuat data.'));
-        }
+  return Center(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        'Gagal memuat $judul:\n${snapshot.error}',
+        textAlign: TextAlign.center,
+      ),
+    ),
+  );
+}
 
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -251,11 +305,20 @@ final idBaru = await _simpanDataBerurutan(
             final nama = doc.data()['nama']?.toString() ?? '-';
 
             return Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.folder)),
-                title: Text(nama),
-                subtitle: Text('ID: ${doc.id}'),
-                trailing: IconButton(
+  child: ListTile(
+    leading: const CircleAvatar(child: Icon(Icons.folder)),
+    title: Text(nama),
+    subtitle: Text('ID: ${doc.id}'),
+
+    onTap: () {
+      _tampilkanDetailData(
+        koleksi,
+        doc.id,
+        doc.data(),
+      );
+    },
+
+    trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
                   onPressed: () => _hapusData(koleksi, doc.id, nama),
                 ),
@@ -266,6 +329,43 @@ final idBaru = await _simpanDataBerurutan(
       },
     );
   }
+
+void _tampilkanDetailData(
+  String koleksi,
+  String id,
+  Map<String, dynamic> data,
+) {
+  showDialog(
+    context: context,
+    builder: (context) {
+      return AlertDialog(
+        title: Text('Detail ${koleksi.toUpperCase()}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('ID: $id'),
+              const SizedBox(height: 12),
+              ...data.entries.map(
+                (entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('${entry.key}: ${entry.value}'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      );
+    },
+  );
+}
 
   Widget _daftarTeknisi() {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -315,46 +415,63 @@ final idBaru = await _simpanDataBerurutan(
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
-          tabs: const [
-            Tab(text: 'Kategori'),
-            Tab(text: 'Gedung'),
-            Tab(text: 'Ruangan'),
-            Tab(text: 'Teknisi'),
-          ],
+         tabs: const [
+  Tab(text: 'Kategori'),
+  Tab(text: 'Fakultas'),
+  Tab(text: 'Gedung'),
+  Tab(text: 'Lantai'),
+  Tab(text: 'Ruangan'),
+  Tab(text: 'Teknisi'),
+],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          _daftarData('kategori', 'kategori'),
-          _daftarData('gedung', 'gedung'),
-          _daftarData('ruangan', 'ruangan'),
-          _daftarTeknisi(),
-        ],
+  _daftarData('kategori', 'kategori'),
+  _daftarData('fakultas', 'fakultas'),
+  _daftarData('gedung', 'gedung'),
+  _daftarData('lantai', 'lantai'),
+  _daftarData('ruangan', 'ruangan'),
+  _daftarTeknisi(),
+],
       ),
-      floatingActionButton: AnimatedBuilder(
-        animation: _tabController,
-        builder: (context, child) {
-          final index = _tabController.index;
+    
+floatingActionButton: AnimatedBuilder(
+  animation: _tabController,
+  builder: (context, child) {
+    final index = _tabController.index;
 
-          if (index == 3) {
-            return const SizedBox.shrink();
-          }
+    if (index == 5) {
+      return const SizedBox.shrink();
+    }
 
-          final koleksi = ['kategori', 'gedung', 'ruangan'][index];
+    final koleksi = [
+      'kategori',
+      'fakultas',
+      'gedung',
+      'lantai',
+      'ruangan',
+    ][index];
 
-          final judul = ['Kategori', 'Gedung', 'Ruangan'][index];
+    final judul = [
+      'Kategori',
+      'Fakultas',
+      'Gedung',
+      'Lantai',
+      'Ruangan',
+    ][index];
 
-          return FloatingActionButton(
-            onPressed: () => _tambahData(
-              koleksi: koleksi,
-              judul: judul,
-              perluGedung: index == 2,
-            ),
-            child: const Icon(Icons.add),
-          );
-        },
+    return FloatingActionButton(
+      onPressed: () => _tambahData(
+        koleksi: koleksi,
+        judul: judul,
       ),
+      child: const Icon(Icons.add),
+    );
+  },
+),
+
     );
   }
 }
