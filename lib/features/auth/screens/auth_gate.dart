@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -7,9 +6,8 @@ import 'package:faspro/features/auth/screens/login_page.dart';
 import 'package:faspro/features/auth/screens/register_page.dart';
 import 'package:faspro/features/auth/services/auth_service.dart';
 import 'package:faspro/features/reports/screens/home_page.dart';
-import 'package:faspro/features/admin/screens/home_page.dart';
-import 'package:faspro/features/technician/screens/home_page.dart';
 import 'package:faspro/features/admin/screens/admin_main_page.dart';
+import 'package:faspro/features/technician/screens/home_page.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -75,17 +73,13 @@ class _RoleRouter extends StatelessWidget {
 
         final data = snap.data!.data();
 
-        // Profil belum tersedia di Firestore.
         if (data == null) {
           final isGoogleUser = user.providerData.any(
             (provider) => provider.providerId == 'google.com',
           );
 
-          // Akun Google baru diarahkan ke form lengkapi profil.
           if (isGoogleUser) {
-            return const RegisterPage(
-              googleMode: true,
-            );
+            return const RegisterPage(googleMode: true);
           }
 
           return const _Loading(
@@ -94,9 +88,7 @@ class _RoleRouter extends StatelessWidget {
           );
         }
 
-        // Membaca role pengguna dari Firestore.
-        final role =
-            ((data['role'] as String?) ?? '').toLowerCase();
+        final role = ((data['role'] as String?) ?? '').toLowerCase();
 
         switch (role) {
           case 'admin':
@@ -136,19 +128,12 @@ class _Loading extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (message == null)
-              const CircularProgressIndicator(
-                color: AppColors.primary,
-              )
+              const CircularProgressIndicator(color: AppColors.primary)
             else ...[
-              const Icon(
-                Icons.error_outline,
-                color: Colors.red,
-                size: 48,
-              ),
+              const Icon(Icons.error_outline, color: Colors.red, size: 48),
               const SizedBox(height: 16),
               Text(message!),
             ],
-
             if (showLogout) ...[
               const SizedBox(height: 12),
               TextButton(
