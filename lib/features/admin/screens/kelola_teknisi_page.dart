@@ -36,7 +36,6 @@ class KelolaTeknisiPage extends StatelessWidget {
             return Center(child: Text('Error: ${snapshot.error}'));
           }
 
-          // ✅ Sort alfabetis berdasarkan nama
           final docs = (snapshot.data?.docs ?? []).toList()
             ..sort((a, b) {
               final da = a.data() as Map<String, dynamic>;
@@ -139,14 +138,14 @@ class KelolaTeknisiPage extends StatelessWidget {
     final data = doc?.data() as Map<String, dynamic>?;
     final namaCtrl = TextEditingController(text: data?['nama'] ?? '');
     final emailCtrl = TextEditingController(text: data?['email'] ?? '');
-    final nimCtrl = TextEditingController(text: data?['nim'] ?? '');
-    final hpCtrl = TextEditingController(text: data?['noHp'] ?? '');
     final passCtrl = TextEditingController();
     final isEdit = doc != null;
-    bool obscure = true; // ✅ di luar StatefulBuilder
+    bool obscure = true;
+    bool loading = false;
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (_) => StatefulBuilder(
         builder: (context, setStateDialog) {
           return AlertDialog(
@@ -159,20 +158,16 @@ class KelolaTeknisiPage extends StatelessWidget {
                 children: [
                   TextField(
                       controller: namaCtrl,
+                      enabled: !loading,
                       decoration: const InputDecoration(labelText: 'Nama')),
                   TextField(
                       controller: emailCtrl,
+                      enabled: !loading,
                       decoration: const InputDecoration(labelText: 'Email')),
-                  TextField(
-                      controller: nimCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'NIM / NIP')),
-                  TextField(
-                      controller: hpCtrl,
-                      decoration: const InputDecoration(labelText: 'No HP')),
                   if (!isEdit)
                     TextField(
                       controller: passCtrl,
+                      enabled: !loading,
                       obscureText: obscure,
                       decoration: InputDecoration(
                         labelText: 'Password (min 6)',
@@ -180,11 +175,13 @@ class KelolaTeknisiPage extends StatelessWidget {
                           icon: Icon(obscure
                               ? Icons.visibility_off
                               : Icons.visibility),
-                          onPressed: () {
-                            setStateDialog(() {
-                              obscure = !obscure;
-                            });
-                          },
+                          onPressed: loading
+                              ? null
+                              : () {
+                                  setStateDialog(() {
+                                    obscure = !obscure;
+                                  });
+                                },
                         ),
                       ),
                     ),
@@ -193,54 +190,101 @@ class KelolaTeknisiPage extends StatelessWidget {
             ),
             actions: [
               TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: loading ? null : () => Navigator.pop(context),
                   child: const Text('Batal')),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                 ),
-                onPressed: () async {
-                  final nama = namaCtrl.text.trim();
-                  final email = emailCtrl.text.trim();
-                  final nim = nimCtrl.text.trim();
-                  final hp = hpCtrl.text.trim();
-                  final pass = passCtrl.text.trim();
-                  if (nama.isEmpty || email.isEmpty) return;
-                  if (isEdit) {
-                    await service.editTeknisi(doc!.id, {
-                      'nama': nama,
-                      'email': email,
-                      'nim': nim,
-                      'noHp': hp,
-                    });
-                    if (context.mounted) Navigator.pop(context);
-                  } else {
-                    if (pass.length < 6) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Password minimal 6 karakter')),
-                      );
-                      return;
-                    }
-                    await service.tambahTeknisi(
-                        nama: nama,
-                        email: email,
-                        nim: nim,
-                        noHp: hp,
-                        password: pass,
-                      );
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Data teknisi berhasil ditambahkan.'),
+                onPressed: loading
+                    ? null
+                    : () async {
+                        final nama = namaCtrl.text.trim();
+                        final email = emailCtrl.text.trim();
+                        final pass = passCtrl.text.trim();
+
+                        if (nama.isEmpty || email.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('Nama dan email wajib diisi.')),
+                          );
+                          return;
+                        }
+
+                        if (isEdit) {
+                          setStateDialog(() => loading = true);
+                          try {
+                            await service.editTeknisi(doc!.id, {
+                              'nama': nama,
+                              'email': email,
+                            });
+                            if (context.mounted) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('Data teknisi diperbarui.')),
+                              );
+                            }
+                          } catch (e) {
+                            setStateDialog(() => loading = false);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                    content: Text('Gagal menyimpan: $e')),
+                              );
+                            }
+                          }
+                          return;
+                        }
+
+                        if (pass.length < 6) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content:
+                                    Text('Password minimal 6 karakter')),
+                          );
+                          return;
+                        }
+
+                        setStateDialog(() => loading = true);
+                        try {
+                          await service.tambahTeknisi(
+                            nama: nama,
+                            email: email,
+                            nim: '-',
+                            noHp: '-',
+                            password: pass,
+                          );
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'Akun teknisi berhasil dibuat. '
+                                    'Cek email untuk verifikasi.'),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          setStateDialog(() => loading = false);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Gagal membuat akun: $e')),
+                            );
+                          }
+                        }
+                      },
+                child: loading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
                         ),
-                      );
-                    }
-                  }
-                },
-                child: Text(isEdit ? 'Simpan' : 'Tambah'),
+                      )
+                    : Text(isEdit ? 'Simpan' : 'Tambah'),
               ),
             ],
           );
