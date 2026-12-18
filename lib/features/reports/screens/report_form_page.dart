@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/report_model.dart';
@@ -44,15 +45,6 @@ class _ReportFormPageState extends State<ReportFormPage> {
   static const Color darkColor = AppColors.primaryDark;
   static const Color lightColor = AppColors.lightGreen;
 
-  final List<String> _kategoriList = [
-    'Kelistrikan',
-    'Jaringan dan Internet',
-    'Perangkat Komputer',
-    'Pendingin Ruangan (AC)',
-    'Fasilitas Ruangan',
-    'Kebersihan',
-    'Lainnya',
-  ];
 
   final List<String> _fakultasList = [
     'Fakultas Kedokteran',
@@ -365,6 +357,325 @@ class _ReportFormPageState extends State<ReportFormPage> {
       },
     );
   }
+Widget _buildKategoriDropdown() {
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('kategori')
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Text('Gagal memuat kategori: ${snapshot.error}');
+      }
+
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      }
+
+      final kategoriList = snapshot.data!.docs
+          .map((doc) => doc.data()['nama']?.toString() ?? '')
+          .where((nama) => nama.isNotEmpty)
+          .toList();
+
+      return _buildDropdown(
+        label: 'Kategori Kerusakan',
+        hint: 'Pilih kategori kerusakan',
+        value: _selectedKategori,
+        items: kategoriList,
+        icon: Icons.category_outlined,
+        enabled: kategoriList.isNotEmpty,
+        onChanged: (value) {
+          setState(() {
+            _selectedKategori = value;
+          });
+        },
+      );
+    },
+  );
+}
+
+Widget _buildFakultasDropdown() {
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('fakultas')
+        .orderBy('nama')
+        .snapshots(),
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Text('Gagal memuat fakultas: ${snapshot.error}');
+      }
+
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      }
+
+      final fakultasList = snapshot.data!.docs
+          .map((doc) => doc.data()['nama']?.toString() ?? '')
+          .where((nama) => nama.isNotEmpty)
+          .toList();
+
+      return _buildDropdown(
+        label: 'Fakultas',
+        hint: 'Pilih fakultas',
+        value: _selectedFakultas,
+        items: fakultasList,
+        icon: Icons.account_balance_outlined,
+        enabled: fakultasList.isNotEmpty,
+        onChanged: (value) {
+          setState(() {
+            _selectedFakultas = value;
+            _selectedGedung = null;
+            _selectedLantai = null;
+            _selectedRuangan = null;
+          });
+        },
+      );
+    },
+  );
+}
+Widget _buildGedungDropdown() {
+  if (_selectedFakultas == null) {
+    return _buildDropdown(
+      label: 'Gedung',
+      hint: 'Pilih fakultas terlebih dahulu',
+      value: null,
+      items: [],
+      icon: Icons.apartment,
+      enabled: false,
+      onChanged: (_) {},
+    );
+  }
+
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('fakultas')
+        .where('nama', isEqualTo: _selectedFakultas)
+        .snapshots(),
+    builder: (context, fakultasSnapshot) {
+      if (fakultasSnapshot.hasError) {
+        return Text('Gagal memuat fakultas: ${fakultasSnapshot.error}');
+      }
+
+      if (!fakultasSnapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      if (fakultasSnapshot.data!.docs.isEmpty) {
+        return const Text('Data fakultas tidak ditemukan.');
+      }
+
+      final fakultasId = fakultasSnapshot.data!.docs.first.id;
+
+      return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('gedung')
+            .where('fakultasId', isEqualTo: fakultasId)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Text('Gagal memuat gedung: ${snapshot.error}');
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final gedungList = snapshot.data!.docs
+              .map((doc) => doc.data()['nama']?.toString() ?? '')
+              .where((nama) => nama.isNotEmpty)
+              .toList();
+
+          return _buildDropdown(
+            label: 'Gedung',
+            hint: 'Pilih gedung',
+            value: _selectedGedung,
+            items: gedungList,
+            icon: Icons.apartment,
+            enabled: gedungList.isNotEmpty,
+            onChanged: (value) {
+              setState(() {
+                _selectedGedung = value;
+                _selectedLantai = null;
+                _selectedRuangan = null;
+              });
+            },
+          );
+        },
+      );
+    },
+  );
+}
+
+Widget _buildLantaiDropdown() {
+  if (_selectedGedung == null) {
+    return _buildDropdown(
+      label: 'Lantai',
+      hint: 'Pilih gedung terlebih dahulu',
+      value: null,
+      items: [],
+      icon: Icons.stairs,
+      enabled: false,
+      onChanged: (_) {},
+    );
+  }
+
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+    .collection('fakultas')
+    .where('nama', isEqualTo: _selectedFakultas)
+    .snapshots(),
+    builder: (context, gedungSnapshot) {
+      if (gedungSnapshot.hasError) {
+        return Text('Gagal memuat gedung: ${gedungSnapshot.error}');
+      }
+
+      if (gedungSnapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      if (gedungSnapshot.data!.docs.isEmpty) {
+        return const Text('Data gedung tidak ditemukan.');
+      }
+
+      final gedungId = gedungSnapshot.data!.docs.first.id;
+
+      return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('lantai')
+            .where('gedungId', isEqualTo: gedungId)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Text('Gagal memuat lantai: ${snapshot.error}');
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final lantaiList = snapshot.data!.docs
+              .map((doc) => doc.data()['nama']?.toString() ?? '')
+              .where((nama) => nama.isNotEmpty)
+              .toList();
+
+          return _buildDropdown(
+            label: 'Lantai',
+            hint: 'Pilih lantai',
+            value: _selectedLantai,
+            items: lantaiList,
+            icon: Icons.stairs,
+            enabled: lantaiList.isNotEmpty,
+            onChanged: (value) {
+              setState(() {
+                _selectedLantai = value;
+                _selectedRuangan = null;
+              });
+            },
+          );
+        },
+      );
+    },
+  );
+}
+
+Widget _buildRuanganDropdown() {
+  if (_selectedLantai == null || _selectedGedung == null) {
+    return _buildDropdown(
+      label: 'Ruangan',
+      hint: 'Pilih lantai terlebih dahulu',
+      value: null,
+      items: [],
+      icon: Icons.meeting_room_outlined,
+      enabled: false,
+      onChanged: (_) {},
+    );
+  }
+
+  return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance
+        .collection('gedung')
+        .where('nama', isEqualTo: _selectedGedung)
+        .snapshots(),
+    builder: (context, gedungSnapshot) {
+      if (gedungSnapshot.hasError) {
+        return Text('Gagal memuat gedung: ${gedungSnapshot.error}');
+      }
+
+      if (gedungSnapshot.connectionState == ConnectionState.waiting) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      if (gedungSnapshot.data!.docs.isEmpty) {
+        return const Text('Data gedung tidak ditemukan.');
+      }
+
+      final gedungId = gedungSnapshot.data!.docs.first.id;
+
+      return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('lantai')
+            .where('gedungId', isEqualTo: gedungId)
+            .where('nama', isEqualTo: _selectedLantai)
+            .snapshots(),
+        builder: (context, lantaiSnapshot) {
+          if (lantaiSnapshot.hasError) {
+            return Text('Gagal memuat lantai: ${lantaiSnapshot.error}');
+          }
+
+          if (lantaiSnapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (lantaiSnapshot.data!.docs.isEmpty) {
+            return const Text('Data lantai tidak ditemukan.');
+          }
+
+          final lantaiId = lantaiSnapshot.data!.docs.first.id;
+
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('ruangan')
+                .where('lantaiId', isEqualTo: lantaiId)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text('Gagal memuat ruangan: ${snapshot.error}');
+              }
+
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(),
+                );
+              }
+
+              final ruanganList = snapshot.data!.docs
+                  .map((doc) => doc.data()['nama']?.toString() ?? '')
+                  .where((nama) => nama.isNotEmpty)
+                  .toList();
+
+              return _buildDropdown(
+                label: 'Ruangan',
+                hint: 'Pilih ruangan',
+                value: _selectedRuangan,
+                items: ruanganList,
+                icon: Icons.meeting_room_outlined,
+                enabled: ruanganList.isNotEmpty,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedRuangan = value;
+                  });
+                },
+              );
+            },
+          );
+        },
+      );
+    },
+  );
+}
 
   // Widget input teks dengan validasi panjang dan isi karakter.
   Widget _buildTextField({
@@ -782,19 +1093,7 @@ class _ReportFormPageState extends State<ReportFormPage> {
 
               const SizedBox(height: 16),
 
-              _buildDropdown(
-                label: 'Kategori Kerusakan',
-                hint: 'Pilih kategori kerusakan',
-                value: _selectedKategori,
-                items: _kategoriList,
-                icon: Icons.category_outlined,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedKategori = value;
-                  });
-                },
-              ),
-
+              _buildKategoriDropdown(),
               const SizedBox(height: 28),
 
               // Informasi lokasi.
@@ -805,73 +1104,16 @@ class _ReportFormPageState extends State<ReportFormPage> {
 
               const SizedBox(height: 16),
 
-              _buildDropdown(
-                label: 'Fakultas',
-                hint: 'Pilih fakultas',
-                value: _selectedFakultas,
-                items: _fakultasList,
-                icon: Icons.account_balance_outlined,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedFakultas = value;
-                    _selectedGedung = null;
-                    _selectedLantai = null;
-                    _selectedRuangan = null;
-                  });
-                },
-              ),
-
+              _buildFakultasDropdown(),
               const SizedBox(height: 16),
 
-              _buildDropdown(
-                label: 'Gedung',
-                hint: 'Pilih gedung',
-                value: _selectedGedung,
-                items: _gedungList,
-                icon: Icons.apartment,
-                enabled: _selectedFakultas != null,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedGedung = value;
-                    _selectedLantai = null;
-                    _selectedRuangan = null;
-                  });
-                },
-              ),
-
+            _buildGedungDropdown(),
               const SizedBox(height: 16),
 
-              _buildDropdown(
-                label: 'Lantai',
-                hint: 'Pilih lantai',
-                value: _selectedLantai,
-                items: _lantaiList,
-                icon: Icons.stairs,
-                enabled: _selectedGedung != null,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedLantai = value;
-                    _selectedRuangan = null;
-                  });
-                },
-              ),
-
+              _buildLantaiDropdown(),
               const SizedBox(height: 16),
 
-              _buildDropdown(
-                label: 'Ruangan',
-                hint: 'Pilih ruangan',
-                value: _selectedRuangan,
-                items: _ruanganList,
-                icon: Icons.meeting_room_outlined,
-                enabled: _selectedLantai != null,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedRuangan = value;
-                  });
-                },
-              ),
-
+              _buildRuanganDropdown(),
               const SizedBox(height: 28),
 
               // Foto kerusakan.

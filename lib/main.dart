@@ -1,9 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
-import 'package:faspro/features/splash/screens/splash_page.dart';
+import 'features/splash/screens/splash_page.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -19,11 +19,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-return MaterialApp(
-  debugShowCheckedModeBanner: false,
-  title: 'FasPro',
-  theme: AppTheme.light,
-  home: const SplashPage(),
-);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'FasPro',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+        ),
+        useMaterial3: true,
+      ),
+      home: const SplashPage(),
+    );
   }
 }
